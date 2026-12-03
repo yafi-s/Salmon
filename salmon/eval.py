@@ -163,6 +163,7 @@ def eval_puzzles(
     batch_size: int = 256,
     q_fusion_alpha: Optional[float] = None,
     search_nodes: int = 1,
+    rerank_top_k: int = 0,
     max_puzzles: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Evaluate full-sequence tactical puzzle solving (all solver plies must match or deliver mate)."""
@@ -176,7 +177,7 @@ def eval_puzzles(
     solved = [False] * n
     ratings = [int(p["rating"]) for p in puzzles]
 
-    if search_nodes == 1:
+    if search_nodes == 1 and rerank_top_k <= 1:
         # Step through all active puzzles in lockstep batches for blazing GPU speed!
         # Lichess / DeepMind puzzles.csv convention: moves[0] is the opponent's blunder/setup move;
         # the solver predicts moves[1], moves[3], moves[5], ...
@@ -235,6 +236,7 @@ def eval_puzzles(
                 pred = engine.predict_move(
                     board,
                     search_nodes=search_nodes,
+                    rerank_top_k=rerank_top_k,
                     q_fusion_alpha=q_fusion_alpha,
                 )
                 board.push(pred.move)
@@ -282,6 +284,7 @@ def eval_stockfish_match(
     sf_movetime: float = 0.05,
     n_openings: int = 20,
     search_nodes: int = 1,
+    rerank_top_k: int = 0,
     q_fusion_alpha: Optional[float] = None,
     max_plies: int = 200,
     compute_acpl: bool = False,
@@ -322,6 +325,7 @@ def eval_stockfish_match(
                         pred = engine.predict_move(
                             board,
                             search_nodes=search_nodes,
+                            rerank_top_k=rerank_top_k,
                             q_fusion_alpha=q_fusion_alpha,
                         )
                         if compute_acpl:

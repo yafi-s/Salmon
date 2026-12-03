@@ -129,6 +129,7 @@ class SalmonEngine:
         self,
         board: Union[chess.Board, str],
         search_nodes: int = 1,
+        rerank_top_k: int = 0,
         q_fusion_alpha: Optional[float] = None,
         c_puct: float = 1.75,
         temperature: float = 0.0,
@@ -136,8 +137,9 @@ class SalmonEngine:
     ) -> MovePrediction:
         """Predict the best next move for a board (or FEN string).
 
-        search_nodes=1: pure single-forward-pass next-move prediction.
-        search_nodes>1: batched PUCT search using Salmon's own Policy + Value heads.
+        search_nodes=1, rerank_top_k=0: pure single-forward-pass next-move prediction.
+        search_nodes=1, rerank_top_k=K: single-batch 1-ply value-verified reranking of top-K policy moves (~1.5 ms on GPU).
+        search_nodes>1: GPU-batched PUCT tree search with transposition cache using Salmon's Policy + Value heads.
         """
         if isinstance(board, str):
             board = chess.Board(board)
@@ -160,6 +162,40 @@ class SalmonEngine:
         pol_probs, scores = self._combine_scores(pol_logits, q_probs, mask, q_fusion_alpha)
 
         legal_indices = np.flatnonzero(mask)
+        is_black = board.turn == chess.BLACK
+
+        if rerank_top_k > 1 and len(legal_indices) > 1:
+            k_eff = min(rerank_top_k, len(legal_indices))
+            cand_indices = legal_indices[np.argsort(scores[legal_indices])[::-1][:k_eff]]
+            cand_moves = [decode_move(int(i), is_black) for i in cand_indices]
+            child_boards = []
+            child_eval_indices = []
+            cand_wps = np.zeros(k_eff, dtype=np.float64)
+            for j, mv in enumerate(cand_moves):
+                b2 = board.copy(stack=True)
+                b2.push(mv)
+                tv = self._terminal_value_stm(b2)
+                if tv is not None:
+                    # Immediate checkmate (tv=0 for opp -> 1.0 for us) wins immediately!
+                    cand_wps[j] = 1.0 - tv
+                else:
+                    child_boards.append(b2)
+                    child_eval_indices.append(j)
+            if child_boards:
+                _, _, c_wp, _ = self.evaluate_batch(child_boards)
+                for pos_j, w_opp in zip(child_eval_indices, c_wp):
+                    cand_wps[pos_j] = 1.0 - float(w_opp)
+            # Small policy tie-breaker (+0.02 * policy_prob) avoids drifting among equal moves
+            blended = cand_wps + 0.02 * pol_probs[cand_indices]
+            order_local = np.argsort(blended)[::-1]
+            best_move = cand_moves[int(order_local[0])]
+            wp = float(cand_wps[int(order_local[0])])
+            top_moves = [
+                (cand_moves[int(j)].uci(), float(pol_probs[cand_indices[int(j)]]), float(cand_wps[int(j)]))
+                for j in order_local[:top_k]
+            ]
+            return MovePrediction(move=best_move, win_prob=wp, wdl=wdl, top_moves=top_moves, nodes=1 + len(child_boards))
+
         if temperature > 0.0 and len(legal_indices) > 1:
             s = scores[legal_indices] / temperature
             s = s - s.max()
@@ -169,7 +205,6 @@ class SalmonEngine:
         else:
             chosen_idx = int(legal_indices[np.argmax(scores[legal_indices])])
 
-        is_black = board.turn == chess.BLACK
         best_move = decode_move(chosen_idx, is_black)
 
         order = legal_indices[np.argsort(scores[legal_indices])[::-1][:top_k]]
@@ -201,13 +236,36 @@ class SalmonEngine:
         root_board: chess.Board,
         num_nodes: int = 64,
         c_puct: float = 1.75,
-        batch_size: int = 8,
+        batch_size: int = 16,
         q_fusion_alpha: Optional[float] = None,
         top_k: int = 5,
     ) -> MovePrediction:
-        """Fast GPU-batched PUCT tree search using Salmon's policy & value networks."""
+        """GPU-batched PUCT tree search with transposition cache, mate-in-1 shortcut, and log c_puct."""
+        # Instant mate-in-1 check at root (zero wasted simulations on forced mate-in-1!)
+        for mv in root_board.legal_moves:
+            root_board.push(mv)
+            is_mate = root_board.is_checkmate()
+            root_board.pop()
+            if is_mate:
+                return MovePrediction(
+                    move=mv,
+                    win_prob=1.0,
+                    wdl=(1.0, 0.0, 0.0),
+                    top_moves=[(mv.uci(), 1.0, 1.0)],
+                    nodes=1,
+                )
+
         root = _PUCTNode(prior=1.0)
         alpha = self.q_fusion_alpha if q_fusion_alpha is None else q_fusion_alpha
+        # Transposition cache: fen4 -> (priors_dict[uci->float], win_prob)
+        nn_cache: Dict[str, Tuple[Dict[str, float], float]] = {}
+
+        def _backprop(path: List[_PUCTNode], val: float) -> None:
+            v = val
+            for n in reversed(path):
+                n.visits += 1
+                n.value_sum += v
+                v = 1.0 - v
 
         def expand_batch(nodes_and_boards: List[Tuple[_PUCTNode, chess.Board, List[_PUCTNode]]]) -> None:
             eval_items = []
@@ -216,22 +274,28 @@ class SalmonEngine:
                 if tv is not None:
                     node.terminal_value = tv
                     node.expanded = True
-                    # Backprop terminal value
-                    val = tv
-                    for n in reversed(path):
-                        n.visits += 1
-                        n.value_sum += val
-                        val = 1.0 - val
+                    _backprop(path, tv)
+                    continue
+
+                key = " ".join(b.fen().split()[:4])
+                cached = nn_cache.get(key)
+                if cached is not None:
+                    priors_map, val = cached
+                    if not node.expanded:
+                        for mv in b.legal_moves:
+                            node.children[mv] = _PUCTNode(prior=priors_map.get(mv.uci(), 1e-4))
+                        node.expanded = True
+                    _backprop(path, val)
                 else:
-                    eval_items.append((node, b, path))
+                    eval_items.append((node, b, path, key))
 
             if not eval_items:
                 return
 
-            boards_to_eval = [b for _, b, _ in eval_items]
+            boards_to_eval = [b for _, b, _, _ in eval_items]
             pol_b, q_b, wp_b, _ = self.evaluate_batch(boards_to_eval)
 
-            for i, (node, b, path) in enumerate(eval_items):
+            for i, (node, b, path, key) in enumerate(eval_items):
                 mask = legal_move_mask(b)
                 pol_probs, fused_scores = self._combine_scores(
                     pol_b[i],
@@ -239,7 +303,6 @@ class SalmonEngine:
                     mask,
                     q_fusion_alpha=alpha,
                 )
-                # Softmax over fused scores for priors when alpha != 0
                 if alpha != 0.0 and q_b is not None:
                     fs = np.where(mask, fused_scores, -1e9)
                     fs = fs - fs.max()
@@ -249,24 +312,23 @@ class SalmonEngine:
                     priors = pol_probs
 
                 is_black = b.turn == chess.BLACK
+                priors_map: Dict[str, float] = {}
                 if not node.expanded:
                     for mv in b.legal_moves:
-                        idx = encode_move(mv, is_black)
-                        child = _PUCTNode(prior=float(priors[idx]))
-                        node.children[mv] = child
+                        p_mv = float(priors[encode_move(mv, is_black)])
+                        priors_map[mv.uci()] = p_mv
+                        node.children[mv] = _PUCTNode(prior=p_mv)
                     node.expanded = True
-
                 val = float(wp_b[i])
-                for n in reversed(path):
-                    n.visits += 1
-                    n.value_sum += val
-                    val = 1.0 - val
+                if len(nn_cache) < 8192:
+                    nn_cache[key] = (priors_map, val)
+                _backprop(path, val)
 
         # Expand root first
         expand_batch([(root, root_board.copy(stack=False), [root])])
         nodes_done = 1
 
-        # Batched PUCT simulations with virtual loss
+        # Batched PUCT simulations with virtual loss and AlphaZero/Lc0 log c_puct scaling
         while nodes_done < num_nodes:
             cur_batch = min(batch_size, num_nodes - nodes_done)
             pending: List[Tuple[_PUCTNode, chess.Board, List[_PUCTNode]]] = []
@@ -279,16 +341,15 @@ class SalmonEngine:
 
                 while node.expanded and node.children and node.terminal_value is None:
                     sqrt_n = math.sqrt(max(1, node.visits))
-                    # First-play urgency slightly below parent's Q (Lc0 FPU reduction)
+                    c_eff = c_puct + math.log((node.visits + 19652.0 + 1.0) / 19652.0)
                     parent_q = 1.0 - node.q_value
-                    fpu = max(0.0, parent_q - 0.15)
+                    fpu = max(0.0, parent_q - 0.18)
                     best_score = -1e9
                     best_mv = None
                     best_child = None
                     for mv, ch in node.children.items():
-                        # Child value is from child's STM POV, so our Q = 1 - child.q_value
                         q_ours = (1.0 - ch.q_value) if ch.visits > 0 else fpu
-                        u = c_puct * ch.prior * sqrt_n / (1.0 + ch.visits)
+                        u = c_eff * ch.prior * sqrt_n / (1.0 + ch.visits)
                         sc = q_ours + u
                         if sc > best_score:
                             best_score = sc
@@ -299,15 +360,12 @@ class SalmonEngine:
                     node = best_child
                     path.append(node)
 
-                # Apply virtual loss along path so parallel leaves diverge
                 for n in path:
                     n.visits += 1
-                    # Virtual loss pushes value down from parent's perspective (up from child's)
                     n.value_sum += 1.0
                 vl_paths.append(path)
                 pending.append((node, b, path))
 
-            # Undo virtual loss right before real backprop
             for path in vl_paths:
                 for n in path:
                     n.visits -= 1
@@ -316,7 +374,6 @@ class SalmonEngine:
             expand_batch(pending)
             nodes_done += cur_batch
 
-        # Pick move with highest visit count (tie-broken by Q-value)
         ranked = sorted(
             root.children.items(),
             key=lambda kv: (kv[1].visits, 1.0 - kv[1].q_value),

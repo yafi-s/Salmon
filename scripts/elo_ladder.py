@@ -67,6 +67,7 @@ def main() -> None:
     parser.add_argument("--elos", type=int, nargs="+", required=True)
     parser.add_argument("--n-openings", type=int, default=20)
     parser.add_argument("--search-nodes", type=int, default=1)
+    parser.add_argument("--rerank-top-k", type=int, default=0)
     parser.add_argument("--q-alpha", type=float, default=0.0)
     parser.add_argument("--compute-acpl", action="store_true")
     parser.add_argument("--out-json", required=True)
@@ -82,6 +83,7 @@ def main() -> None:
             sf_elo=elo,
             n_openings=args.n_openings,
             search_nodes=args.search_nodes,
+            rerank_top_k=args.rerank_top_k,
             q_fusion_alpha=args.q_alpha,
             compute_acpl=(args.compute_acpl and idx == len(args.elos) // 2),
         )

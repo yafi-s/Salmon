@@ -430,6 +430,14 @@ def records_to_batch_tensors(
     # Mask value/Q loss cleanly on puzzle rows (which have no exact centipawn/WDL target)
     has_exact_val = (~is_puzzle).astype(np.float32)
 
+    # Depth + tactical criticality importance weight (mean-normalized inside loss)
+    # Upweights deeper Stockfish evals (depth 20->45+) and critical MultiPV positions where 2nd move blunders!
+    depth_f = recs["depth"].astype(np.float32)
+    depth_bonus = np.where(is_puzzle, 0.25, 0.30 * np.clip((depth_f - 18.0) / 28.0, 0.0, 1.0))
+    gap = np.where(num_multipv >= 2, np.maximum(0.0, alt_wps[:, 0] - alt_wps[:, 1]), 0.0)
+    crit_bonus = np.where((~is_puzzle) & (gap >= 0.08), 0.35, 0.0)
+    sample_weight = (1.0 + depth_bonus + crit_bonus).astype(np.float32)
+
     def _to(arr: np.ndarray, dtype: torch.dtype) -> torch.Tensor:
         t = torch.from_numpy(np.ascontiguousarray(arr))
         if device.type == "cuda":
@@ -449,6 +457,7 @@ def records_to_batch_tensors(
         "pv_move2": _to(pv_move2, torch.long),
         "pv_move3": _to(pv_move3, torch.long),
         "has_exact_val": _to(has_exact_val, torch.float32),
+        "sample_weight": _to(sample_weight, torch.float32),
     }
 
 

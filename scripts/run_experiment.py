@@ -96,7 +96,9 @@ def main() -> None:
     parser.add_argument("--steps", type=int, default=4000)
     parser.add_argument("--batch-size", type=int, default=2048)
     parser.add_argument("--grad-accum", type=int, default=1)
+    parser.add_argument("--optimizer", choices=["adamw", "muon"], default="adamw")
     parser.add_argument("--lr", type=float, default=1.5e-3)
+    parser.add_argument("--lr-muon", type=float, default=0.015)
     parser.add_argument("--min-lr", type=float, default=1.0e-4)
     parser.add_argument("--warmup", type=int, default=300)
     parser.add_argument("--weight-decay", type=float, default=0.02)
@@ -172,7 +174,9 @@ def main() -> None:
         total_steps=args.steps,
         batch_size=args.batch_size,
         grad_accum=args.grad_accum,
+        optimizer=args.optimizer,
         lr=args.lr,
+        lr_muon=args.lr_muon,
         min_lr=args.min_lr,
         warmup_steps=args.warmup,
         weight_decay=args.weight_decay,

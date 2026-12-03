@@ -25,6 +25,7 @@ from .engine import SalmonEngine
 from .eval import eval_chessbench_av, eval_puzzles
 from .losses import LossWeights, compute_salmon_loss
 from .model import SalmonConfig, SalmonModel
+from .muon import MuonAdamW
 
 
 @dataclass
@@ -35,7 +36,9 @@ class TrainConfig:
     total_steps: int = 2000
     batch_size: int = 2048
     grad_accum: int = 1
+    optimizer: str = "adamw"  # "adamw" or "muon"
     lr: float = 1.5e-3
+    lr_muon: float = 0.015
     min_lr: float = 1.0e-4
     warmup_steps: int = 200
     weight_decay: float = 0.02
@@ -118,6 +121,21 @@ def _cosine_lr(step: int, total_steps: int, warmup_steps: int, max_lr: float, mi
 
 
 def _build_optimizer(model: SalmonModel, cfg: TrainConfig, device: torch.device) -> torch.optim.Optimizer:
+    if cfg.optimizer == "muon":
+        opt = MuonAdamW(
+            model,
+            lr_muon=cfg.lr_muon,
+            lr_adam=cfg.lr,
+            momentum=0.95,
+            nesterov=True,
+            ns_steps=5,
+            adam_betas=(cfg.beta1, cfg.beta2),
+            weight_decay_muon=0.01,
+            weight_decay_adam=cfg.weight_decay,
+        )
+        print(f"  [MuonAdamW] muon_params={opt.muon_param_count:,} (lr={cfg.lr_muon}) | adam_params={opt.adam_param_count:,} (lr={cfg.lr})")
+        return opt
+
     decay_params = []
     no_decay_params = []
     for name, p in model.named_parameters():
@@ -283,8 +301,11 @@ def train_salmon(
                 train_cfg.lr,
                 train_cfg.min_lr,
             )
-            for pg in optimizer.param_groups:
-                pg["lr"] = lr
+            if isinstance(optimizer, MuonAdamW):
+                optimizer.set_lr_scale(lr / max(train_cfg.lr, 1e-12))
+            else:
+                for pg in optimizer.param_groups:
+                    pg["lr"] = lr
 
             optimizer.zero_grad(set_to_none=True)
             step_metrics: Dict[str, float] = {}

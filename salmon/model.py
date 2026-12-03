@@ -279,12 +279,10 @@ class SmolgenAttention(nn.Module):
             q = self.q_norm(q)
             k = self.k_norm(k)
 
-        # Explicit 64x64 attention is ultra-fast on GPU with torch.compile because L=64 fits in SRAM
-        attn = torch.matmul(q, k.transpose(-2, -1)) * self.scale  # [B, H, 64, 64]
-
+        attn_bias: Optional[torch.Tensor] = None
         if self.use_rel_pos_2d:
             rel_bias = self.rel_pos_table[:, self.rel_pos_idx]  # [H, 64, 64]
-            attn = attn + rel_bias.unsqueeze(0)
+            attn_bias = rel_bias.unsqueeze(0)
 
         if self.use_smolgen:
             s = self.smol_compress(x).reshape(B, 64 * self.smol_compress_dim)
@@ -293,13 +291,19 @@ class SmolgenAttention(nn.Module):
             s = self.smol_norm2(F.silu(s))
             smol_shared = self._smolgen_shared_ref[0]
             b_smol = smol_shared(s).reshape(B, self.n_heads, 64, 64)
-            attn = attn + b_smol
+            attn_bias = b_smol if attn_bias is None else (attn_bias + b_smol)
 
-        probs = F.softmax(attn.float(), dim=-1).to(v.dtype)
-        if self.training and self.dropout_p > 0.0:
-            probs = F.dropout(probs, p=self.dropout_p)
-
-        out = torch.matmul(probs, v)  # [B, H, 64, Dh]
+        # Fused SDPA keeps 64x64 attention in H100 SRAM (eliminates 8+ GB fp32 softmax tensor)
+        if attn_bias is not None:
+            attn_bias = attn_bias.to(q.dtype)
+        out = F.scaled_dot_product_attention(
+            q,
+            k,
+            v,
+            attn_mask=attn_bias,
+            dropout_p=self.dropout_p if self.training else 0.0,
+            scale=self.scale,
+        )  # [B, H, 64, Dh]
         out = out.transpose(1, 2).reshape(B, L, D)
         return self.out_proj(out)
 

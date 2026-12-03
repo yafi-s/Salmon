@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "salmon-chess"
+version = "0.1.0"
+description = "Salmon: Neural Chess Next-Move Prediction Model (Chessformer + Smolgen + Stockfish MultiPV Distillation)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.2",
+    "numpy>=1.24",
+    "python-chess>=1.999",
+    "safetensors>=0.4",
+]
+
+[project.optional-dependencies]
+train = [
+    "pyarrow>=15.0",
+    "zstandard>=0.22",
+    "tqdm>=4.66",
+    "huggingface_hub>=0.23",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["salmon*"]

@@ -1,0 +1,338 @@
+"""High-speed inference and optional PUCT search engine for Salmon."""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple, Union
+
+import chess
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from .checkpoint import load_checkpoint
+from .encoding import (
+    NUM_MOVES,
+    boards_to_tensors,
+    decode_move,
+    encode_move,
+    legal_move_mask,
+)
+from .model import SalmonModel
+
+
+@dataclass
+class MovePrediction:
+    move: chess.Move
+    win_prob: float
+    wdl: Tuple[float, float, float]
+    top_moves: List[Tuple[str, float, Optional[float]]]  # (uci, policy_prob, q_win_prob)
+    nodes: int = 1
+
+
+class _PUCTNode:
+    __slots__ = ("prior", "visits", "value_sum", "children", "expanded", "terminal_value")
+
+    def __init__(self, prior: float = 0.0):
+        self.prior: float = prior
+        self.visits: int = 0
+        self.value_sum: float = 0.0
+        self.children: Dict[chess.Move, "_PUCTNode"] = {}
+        self.expanded: bool = False
+        self.terminal_value: Optional[float] = None  # in [0, 1] from node's side-to-move POV
+
+    @property
+    def q_value(self) -> float:
+        return self.value_sum / self.visits if self.visits > 0 else 0.5
+
+
+class SalmonEngine:
+    """Inference wrapper supporting pure 1-forward-pass prediction, Policy+Q fusion, and PUCT search."""
+
+    def __init__(
+        self,
+        model: SalmonModel,
+        device: Union[str, torch.device] = "cuda" if torch.cuda.is_available() else "cpu",
+        use_bf16: bool = True,
+        q_fusion_alpha: float = 0.0,
+    ):
+        self.device = torch.device(device)
+        self.use_bf16 = use_bf16 and (self.device.type == "cuda")
+        self.model = model.to(self.device)
+        self.model.eval()
+        self.q_fusion_alpha = q_fusion_alpha
+
+    @classmethod
+    def from_pretrained(
+        cls,
+        ckpt_dir: str,
+        device: Optional[str] = None,
+        use_bf16: bool = True,
+        q_fusion_alpha: float = 0.0,
+    ) -> "SalmonEngine":
+        dev = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        model = load_checkpoint(ckpt_dir, device=dev)
+        return cls(model, device=dev, use_bf16=use_bf16, q_fusion_alpha=q_fusion_alpha)
+
+    @torch.inference_mode()
+    def evaluate_batch(
+        self,
+        boards: List[chess.Board],
+    ) -> Tuple[np.ndarray, Optional[np.ndarray], np.ndarray, np.ndarray]:
+        """Run a single batched forward pass on a list of chess.Boards.
+
+        Returns:
+            policy_logits: float32 [B, 1880]
+            q_probs: float32 [B, 1880] in [0, 1] (or None if model has no Q-head)
+            win_probs: float32 [B] in [0, 1]
+            wdl_probs: float32 [B, 3]
+        """
+        sq, meta, ep = boards_to_tensors(boards, device=self.device)
+        with torch.amp.autocast(
+            device_type=self.device.type,
+            dtype=torch.bfloat16,
+            enabled=self.use_bf16,
+        ):
+            out = self.model(sq, meta, ep, return_aux=False)
+
+        pol = out["policy_logits"].float().cpu().numpy()
+        wp = out["win_prob"].float().cpu().numpy()
+        wdl = F.softmax(out["wdl_logits"].float(), dim=-1).cpu().numpy()
+        q_probs = torch.sigmoid(out["q_logits"].float()).cpu().numpy() if "q_logits" in out else None
+        return pol, q_probs, wp, wdl
+
+    def _combine_scores(
+        self,
+        pol_logits: np.ndarray,
+        q_probs: Optional[np.ndarray],
+        mask: np.ndarray,
+        q_fusion_alpha: Optional[float] = None,
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Compute masked legal policy probabilities and fused selection scores."""
+        alpha = self.q_fusion_alpha if q_fusion_alpha is None else q_fusion_alpha
+        masked_pol = np.where(mask, pol_logits, -1e9)
+        m = masked_pol.max()
+        exps = np.where(mask, np.exp(masked_pol - m), 0.0)
+        pol_probs = exps / max(exps.sum(), 1e-12)
+
+        if alpha != 0.0 and q_probs is not None:
+            # Fuse log policy probability with action-value Q-head logit / win-prob
+            log_p = np.where(mask, masked_pol - m - math.log(max(exps.sum(), 1e-12)), -1e9)
+            q_clipped = np.clip(q_probs, 1e-4, 1.0 - 1e-4)
+            q_logit = np.log(q_clipped / (1.0 - q_clipped))
+            scores = np.where(mask, log_p + alpha * q_logit, -1e9)
+        else:
+            scores = masked_pol
+        return pol_probs, scores
+
+    def predict_move(
+        self,
+        board: Union[chess.Board, str],
+        search_nodes: int = 1,
+        q_fusion_alpha: Optional[float] = None,
+        c_puct: float = 1.75,
+        temperature: float = 0.0,
+        top_k: int = 5,
+    ) -> MovePrediction:
+        """Predict the best next move for a board (or FEN string).
+
+        search_nodes=1: pure single-forward-pass next-move prediction.
+        search_nodes>1: batched PUCT search using Salmon's own Policy + Value heads.
+        """
+        if isinstance(board, str):
+            board = chess.Board(board)
+
+        if search_nodes > 1:
+            return self._puct_search(
+                board,
+                num_nodes=search_nodes,
+                c_puct=c_puct,
+                q_fusion_alpha=q_fusion_alpha,
+                top_k=top_k,
+            )
+
+        pol_logits_b, q_probs_b, wp_b, wdl_b = self.evaluate_batch([board])
+        pol_logits = pol_logits_b[0]
+        q_probs = q_probs_b[0] if q_probs_b is not None else None
+        wp = float(wp_b[0])
+        wdl = tuple(float(x) for x in wdl_b[0])
+        mask = legal_move_mask(board)
+        pol_probs, scores = self._combine_scores(pol_logits, q_probs, mask, q_fusion_alpha)
+
+        legal_indices = np.flatnonzero(mask)
+        if temperature > 0.0 and len(legal_indices) > 1:
+            s = scores[legal_indices] / temperature
+            s = s - s.max()
+            p = np.exp(s)
+            p /= p.sum()
+            chosen_idx = int(np.random.choice(legal_indices, p=p))
+        else:
+            chosen_idx = int(legal_indices[np.argmax(scores[legal_indices])])
+
+        is_black = board.turn == chess.BLACK
+        best_move = decode_move(chosen_idx, is_black)
+
+        order = legal_indices[np.argsort(scores[legal_indices])[::-1][:top_k]]
+        top_moves = [
+            (
+                decode_move(int(i), is_black).uci(),
+                float(pol_probs[i]),
+                float(q_probs[i]) if q_probs is not None else None,
+            )
+            for i in order
+        ]
+        return MovePrediction(move=best_move, win_prob=wp, wdl=wdl, top_moves=top_moves, nodes=1)
+
+    def _terminal_value_stm(self, board: chess.Board) -> Optional[float]:
+        """If board is terminal (checkmate/stalemate/draw), return value in [0, 1] for side-to-move."""
+        if board.is_checkmate():
+            return 0.0  # Side to move is checkmated
+        if (
+            board.is_stalemate()
+            or board.is_insufficient_material()
+            or board.can_claim_fifty_moves()
+            or board.is_repetition(3)
+        ):
+            return 0.5
+        return None
+
+    def _puct_search(
+        self,
+        root_board: chess.Board,
+        num_nodes: int = 64,
+        c_puct: float = 1.75,
+        batch_size: int = 8,
+        q_fusion_alpha: Optional[float] = None,
+        top_k: int = 5,
+    ) -> MovePrediction:
+        """Fast GPU-batched PUCT tree search using Salmon's policy & value networks."""
+        root = _PUCTNode(prior=1.0)
+        alpha = self.q_fusion_alpha if q_fusion_alpha is None else q_fusion_alpha
+
+        def expand_batch(nodes_and_boards: List[Tuple[_PUCTNode, chess.Board, List[_PUCTNode]]]) -> None:
+            eval_items = []
+            for node, b, path in nodes_and_boards:
+                tv = self._terminal_value_stm(b)
+                if tv is not None:
+                    node.terminal_value = tv
+                    node.expanded = True
+                    # Backprop terminal value
+                    val = tv
+                    for n in reversed(path):
+                        n.visits += 1
+                        n.value_sum += val
+                        val = 1.0 - val
+                else:
+                    eval_items.append((node, b, path))
+
+            if not eval_items:
+                return
+
+            boards_to_eval = [b for _, b, _ in eval_items]
+            pol_b, q_b, wp_b, _ = self.evaluate_batch(boards_to_eval)
+
+            for i, (node, b, path) in enumerate(eval_items):
+                mask = legal_move_mask(b)
+                pol_probs, fused_scores = self._combine_scores(
+                    pol_b[i],
+                    q_b[i] if q_b is not None else None,
+                    mask,
+                    q_fusion_alpha=alpha,
+                )
+                # Softmax over fused scores for priors when alpha != 0
+                if alpha != 0.0 and q_b is not None:
+                    fs = np.where(mask, fused_scores, -1e9)
+                    fs = fs - fs.max()
+                    ex = np.where(mask, np.exp(fs), 0.0)
+                    priors = ex / max(ex.sum(), 1e-12)
+                else:
+                    priors = pol_probs
+
+                is_black = b.turn == chess.BLACK
+                if not node.expanded:
+                    for mv in b.legal_moves:
+                        idx = encode_move(mv, is_black)
+                        child = _PUCTNode(prior=float(priors[idx]))
+                        node.children[mv] = child
+                    node.expanded = True
+
+                val = float(wp_b[i])
+                for n in reversed(path):
+                    n.visits += 1
+                    n.value_sum += val
+                    val = 1.0 - val
+
+        # Expand root first
+        expand_batch([(root, root_board.copy(stack=False), [root])])
+        nodes_done = 1
+
+        # Batched PUCT simulations with virtual loss
+        while nodes_done < num_nodes:
+            cur_batch = min(batch_size, num_nodes - nodes_done)
+            pending: List[Tuple[_PUCTNode, chess.Board, List[_PUCTNode]]] = []
+            vl_paths: List[List[_PUCTNode]] = []
+
+            for _ in range(cur_batch):
+                node = root
+                b = root_board.copy(stack=True)
+                path = [root]
+
+                while node.expanded and node.children and node.terminal_value is None:
+                    sqrt_n = math.sqrt(max(1, node.visits))
+                    # First-play urgency slightly below parent's Q (Lc0 FPU reduction)
+                    parent_q = 1.0 - node.q_value
+                    fpu = max(0.0, parent_q - 0.15)
+                    best_score = -1e9
+                    best_mv = None
+                    best_child = None
+                    for mv, ch in node.children.items():
+                        # Child value is from child's STM POV, so our Q = 1 - child.q_value
+                        q_ours = (1.0 - ch.q_value) if ch.visits > 0 else fpu
+                        u = c_puct * ch.prior * sqrt_n / (1.0 + ch.visits)
+                        sc = q_ours + u
+                        if sc > best_score:
+                            best_score = sc
+                            best_mv = mv
+                            best_child = ch
+                    assert best_mv is not None and best_child is not None
+                    b.push(best_mv)
+                    node = best_child
+                    path.append(node)
+
+                # Apply virtual loss along path so parallel leaves diverge
+                for n in path:
+                    n.visits += 1
+                    # Virtual loss pushes value down from parent's perspective (up from child's)
+                    n.value_sum += 1.0
+                vl_paths.append(path)
+                pending.append((node, b, path))
+
+            # Undo virtual loss right before real backprop
+            for path in vl_paths:
+                for n in path:
+                    n.visits -= 1
+                    n.value_sum -= 1.0
+
+            expand_batch(pending)
+            nodes_done += cur_batch
+
+        # Pick move with highest visit count (tie-broken by Q-value)
+        ranked = sorted(
+            root.children.items(),
+            key=lambda kv: (kv[1].visits, 1.0 - kv[1].q_value),
+            reverse=True,
+        )
+        best_mv, best_child = ranked[0]
+        total_v = max(1, sum(ch.visits for _, ch in ranked))
+        top_moves = [
+            (mv.uci(), ch.visits / total_v, 1.0 - ch.q_value)
+            for mv, ch in ranked[:top_k]
+        ]
+        wp = 1.0 - best_child.q_value if best_child.visits > 0 else root.q_value
+        return MovePrediction(
+            move=best_mv,
+            win_prob=float(wp),
+            wdl=(float(wp), 0.0, float(1.0 - wp)),
+            top_moves=top_moves,
+            nodes=nodes_done,
+        )

@@ -1,0 +1,67 @@
+{
+  "label": "salmon-66m-v0.5",
+  "ckpt": "Salmon/checkpoints/salmon-66m-v0.5",
+  "num_parameters": 67481523,
+  "positions_seen": 76800000,
+  "q_fusion_alpha": 0.0,
+  "chessbench_av": {
+    "n_positions": 2000,
+    "top1_acc": 0.5985,
+    "top3_acc": 0.8525,
+    "mean_wp_regret": 0.01221,
+    "median_wp_regret": 0.0,
+    "blunder_rate_010": 0.0285,
+    "blunder_rate_020": 0.0075,
+    "kendall_tau": 0.58403,
+    "kendall_tau_q": 0.48667,
+    "value_mae": 0.03899,
+    "illegal_prob_mass": 0.019513,
+    "elapsed_sec": 1.5
+  },
+  "puzzles_1pass": {
+    "n_puzzles": 2000,
+    "search_nodes": 1,
+    "solve_rate": 0.865,
+    "puzzle_elo": 2245.5,
+    "puzzle_elo_ci95": [
+      2213.0,
+      2278.0
+    ],
+    "by_band": {
+      "0-399": {
+        "n": 1,
+        "solve_rate": 1.0
+      },
+      "400-799": {
+        "n": 164,
+        "solve_rate": 1.0
+      },
+      "800-1199": {
+        "n": 562,
+        "solve_rate": 0.9858
+      },
+      "1200-1599": {
+        "n": 482,
+        "solve_rate": 0.9606
+      },
+      "1600-1999": {
+        "n": 379,
+        "solve_rate": 0.8628
+      },
+      "2000-2399": {
+        "n": 264,
+        "solve_rate": 0.6705
+      },
+      "2400-2799": {
+        "n": 144,
+        "solve_rate": 0.3056
+      },
+      "2800-3199": {
+        "n": 4,
+        "solve_rate": 0.0
+      }
+    },
+    "elapsed_sec": 1.9
+  },
+  "stockfish_matches": []
+}

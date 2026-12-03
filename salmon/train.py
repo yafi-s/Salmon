@@ -206,23 +206,28 @@ def train_salmon(
         f"{pool.total_puzzle:,} puzzle pos (mix={pool.puzzle_mix_ratio:.2f})"
     )
 
-    # Optional Qualia live table handle
+    # Optional Qualia live table handles (separate fixed-schema tables for train steps & eval curves)
     q_table = None
+    q_eval_table = None
     if train_cfg.qualia_table_name:
         try:
             import qualia
             q_table = qualia.table(
                 train_cfg.qualia_table_name,
-                title=train_cfg.qualia_table_title or f"Training metrics ({train_cfg.run_name})",
+                title=train_cfg.qualia_table_title or "Training loss and throughput curves",
+            )
+            q_eval_table = qualia.table(
+                f"{train_cfg.qualia_table_name}-eval",
+                title="Periodic ChessBench and puzzle evaluation curves",
             )
         except Exception as e:
             print(f"[warn] Could not initialize qualia.table: {e}")
 
-    async def _write_qualia_rows(rows: List[Dict[str, Any]]) -> None:
-        if q_table is not None and rows:
+    async def _write_qualia_rows(tbl, rows: List[Dict[str, Any]]) -> None:
+        if tbl is not None and rows:
             try:
-                await q_table.write(rows)
-                await q_table.flush()
+                await tbl.write(rows)
+                await tbl.flush()
             except Exception as e:
                 print(f"[warn] qualia.table write failed: {e}")
 
@@ -337,18 +342,29 @@ def train_salmon(
                 pos_per_sec = pos_window / dt
                 avg_m = {k: round(v / max(1, accum_count), 5) for k, v in accum_metrics.items()}
                 row = {
-                    "run": train_cfg.run_name,
+                    "run": str(train_cfg.run_name),
                     "step": int(step),
-                    "positions_m": round(positions_seen / 1e6, 4),
+                    "positions_m": float(round(positions_seen / 1e6, 4)),
                     "lr": float(lr),
-                    "pos_per_sec": round(pos_per_sec, 1),
-                    "elapsed_min": round((now - t_start) / 60.0, 2),
-                    **avg_m,
+                    "pos_per_sec": float(round(pos_per_sec, 1)),
+                    "elapsed_min": float(round((now - t_start) / 60.0, 2)),
+                    "loss_total": float(avg_m.get("loss_total", 0.0)),
+                    "loss_policy": float(avg_m.get("loss_policy", 0.0)),
+                    "loss_soft_kl": float(avg_m.get("loss_soft_kl", 0.0)),
+                    "loss_val_hl": float(avg_m.get("loss_val_hl", 0.0)),
+                    "loss_wdl": float(avg_m.get("loss_wdl", 0.0)),
+                    "loss_q": float(avg_m.get("loss_q", 0.0)),
+                    "loss_pv2": float(avg_m.get("loss_pv2", 0.0)),
+                    "loss_pv3": float(avg_m.get("loss_pv3", 0.0)),
+                    "top1_acc": float(avg_m.get("top1_acc", 0.0)),
+                    "val_mae": float(avg_m.get("val_mae", 0.0)),
+                    "q_mae": float(avg_m.get("q_mae", 0.0)),
+                    "grad_norm": float(avg_m.get("grad_norm", 0.0)),
                 }
                 with open(log_path, "a") as lf:
                     lf.write(json.dumps(row) + "\n")
                 if q_table is not None:
-                    asyncio.run(_write_qualia_rows([row]))
+                    asyncio.run(_write_qualia_rows(q_table, [row]))
                 pbar.set_postfix(
                     loss=f"{avg_m.get('loss_total', 0):.3f}",
                     pol=f"{avg_m.get('loss_policy', 0):.3f}",
@@ -382,19 +398,21 @@ def train_salmon(
                 with open(out_dir / "eval_history.json", "w") as ef:
                     json.dump(eval_history, ef, indent=2)
 
-                if q_table is not None:
+                if q_eval_table is not None:
                     eval_row = {
-                        "run": train_cfg.run_name,
+                        "run": str(train_cfg.run_name),
                         "step": int(step),
-                        "positions_m": round(positions_seen / 1e6, 4),
+                        "positions_m": float(round(positions_seen / 1e6, 4)),
                         "eval_top1": float(av.get("top1_acc", 0.0)),
+                        "eval_top3": float(av.get("top3_acc", 0.0)),
                         "eval_wp_regret": float(av.get("mean_wp_regret", 0.0)),
                         "eval_kendall_tau": float(av.get("kendall_tau", 0.0)),
                         "eval_value_mae": float(av.get("value_mae", 0.0)),
+                        "eval_illegal_mass": float(av.get("illegal_prob_mass", 0.0)),
                         "eval_puzzle_solve": float(pz.get("solve_rate", 0.0)),
                         "eval_puzzle_elo": float(pz.get("puzzle_elo", 0.0)),
                     }
-                    asyncio.run(_write_qualia_rows([eval_row]))
+                    asyncio.run(_write_qualia_rows(q_eval_table, [eval_row]))
 
                 # Track best checkpoint by puzzle Elo + AV top1 composite
                 score_metric = float(pz.get("puzzle_elo", 0.0)) + 1000.0 * float(av.get("top1_acc", 0.0))

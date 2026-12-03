@@ -1,10 +1,10 @@
 # Salmon Benchmark Progression
 
 All checkpoints are evaluated on locked, zero-leakage external benchmarks:
-- **ChessBench AV (2k / 10k)**: Unseen Stockfish-16 action-value positions from DeepMind's ChessBench (`searchless_chess`).
-- **Lichess Puzzles (2k / 10k)**: DeepMind's 10,000-puzzle suite (Elo 399–2867); solved only when every solver ply matches or delivers checkmate.
-- **Stockfish 19 Matches**: Alternating-color games across diverse ECO openings against calibrated `UCI_Elo` Stockfish 19.
+- **ChessBench AV**: Unseen Stockfish-16 action-value positions from DeepMind's ChessBench (`searchless_chess`).
+- **Lichess Puzzles**: DeepMind's 10,000-puzzle suite (Elo 399–2867); full-sequence exact solve rate & MLE Elo.
+- **Stockfish 19 Matches**: Alternating-color games across balanced ECO openings against calibrated `UCI_Elo` Stockfish 19.
 
-| Checkpoint | Params | Training Positions | AV Top-1 | AV Top-3 | Mean WP Regret | Kendall $$\tau$$ | Value MAE | Puzzle Solve | Puzzle Elo | SF19 Match Elo (1-pass) | SF19 Match Elo (PUCT) |
+| Checkpoint | Params | Trained Pos | AV Top-1 | AV Top-3 | Mean WP Regret | Kendall tau | Value MAE | Puzzle Solve | Puzzle Elo | SF19 Match Elo (1-pass) | SF19 Match Elo (PUCT) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| *(pending v0.1)* | — | — | — | — | — | — | — | — | — | — | — |
+| `v0.1-baseline` | 9.6M | 20.5M | 44.20% | 71.90% | 0.03060 | 0.4647 | 0.0892 | 24.20% | 1005 | 1524 | 1677 (64n) |

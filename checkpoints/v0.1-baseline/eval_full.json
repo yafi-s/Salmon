@@ -1,0 +1,101 @@
+{
+  "label": "v0.1-baseline",
+  "ckpt": "Salmon/checkpoints/v0.1-baseline",
+  "num_parameters": 9563679,
+  "q_fusion_alpha": 0.0,
+  "chessbench_av": {
+    "n_positions": 2000,
+    "top1_acc": 0.442,
+    "top3_acc": 0.719,
+    "mean_wp_regret": 0.0306,
+    "median_wp_regret": 0.00366,
+    "blunder_rate_010": 0.084,
+    "blunder_rate_020": 0.0305,
+    "kendall_tau": 0.46475,
+    "kendall_tau_q": 0.0,
+    "value_mae": 0.08919,
+    "illegal_prob_mass": 0.033566,
+    "elapsed_sec": 1.27
+  },
+  "puzzles_1pass": {
+    "n_puzzles": 2000,
+    "search_nodes": 1,
+    "solve_rate": 0.242,
+    "puzzle_elo": 1005.4,
+    "puzzle_elo_ci95": [
+      981.2,
+      1029.6
+    ],
+    "by_band": {
+      "0-399": {
+        "n": 1,
+        "solve_rate": 0.0
+      },
+      "400-799": {
+        "n": 164,
+        "solve_rate": 0.4512
+      },
+      "800-1199": {
+        "n": 562,
+        "solve_rate": 0.3363
+      },
+      "1200-1599": {
+        "n": 482,
+        "solve_rate": 0.2241
+      },
+      "1600-1999": {
+        "n": 379,
+        "solve_rate": 0.1953
+      },
+      "2000-2399": {
+        "n": 264,
+        "solve_rate": 0.1023
+      },
+      "2400-2799": {
+        "n": 144,
+        "solve_rate": 0.0833
+      },
+      "2800-3199": {
+        "n": 4,
+        "solve_rate": 0.0
+      }
+    },
+    "elapsed_sec": 0.58
+  },
+  "stockfish_matches": [
+    {
+      "opponent": "Stockfish19_Elo1700",
+      "search_nodes": 1,
+      "games": 30,
+      "wins": 6,
+      "draws": 4,
+      "losses": 20,
+      "score": 0.2667,
+      "elo_diff": -175.7,
+      "estimated_elo": 1524.3,
+      "elapsed_sec": 111.32,
+      "acpl": 79.07,
+      "median_cpl": 19.5,
+      "mean_move_wp_loss": 0.03646,
+      "blunder_rate_200cp": 0.1033,
+      "acpl_n_moves": 300
+    },
+    {
+      "opponent": "Stockfish19_Elo1700",
+      "search_nodes": 64,
+      "games": 30,
+      "wins": 10,
+      "draws": 8,
+      "losses": 12,
+      "score": 0.4667,
+      "elo_diff": -23.2,
+      "estimated_elo": 1676.8,
+      "elapsed_sec": 206.83,
+      "acpl": 72.79,
+      "median_cpl": 11.5,
+      "mean_move_wp_loss": 0.0359,
+      "blunder_rate_200cp": 0.1067,
+      "acpl_n_moves": 300
+    }
+  ]
+}

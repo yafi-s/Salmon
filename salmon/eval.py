@@ -178,9 +178,16 @@ def eval_puzzles(
 
     if search_nodes == 1:
         # Step through all active puzzles in lockstep batches for blazing GPU speed!
+        # Lichess / DeepMind puzzles.csv convention: moves[0] is the opponent's blunder/setup move;
+        # the solver predicts moves[1], moves[3], moves[5], ...
         active = []
         for idx, p in enumerate(puzzles):
-            active.append((idx, chess.Board(p["fen"]), p["moves"], 0))
+            b0 = chess.Board(p["fen"])
+            moves = p["moves"]
+            if len(moves) < 2:
+                continue
+            b0.push_uci(moves[0])
+            active.append((idx, b0, moves, 1))
 
         while active:
             next_active = []
@@ -220,8 +227,11 @@ def eval_puzzles(
         for idx, p in enumerate(puzzles):
             board = chess.Board(p["fen"])
             moves = p["moves"]
+            if len(moves) < 2:
+                continue
+            board.push_uci(moves[0])
             ok = True
-            for step in range(0, len(moves), 2):
+            for step in range(1, len(moves), 2):
                 pred = engine.predict_move(
                     board,
                     search_nodes=search_nodes,

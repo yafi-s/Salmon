@@ -7,4 +7,5 @@ All checkpoints are evaluated on locked, zero-leakage external benchmarks:
 
 | Checkpoint | Params | Trained Pos | AV Top-1 | AV Top-3 | Mean WP Regret | Kendall tau | Value MAE | Puzzle Solve | Puzzle Elo | SF19 Match Elo (1-pass) | SF19 Match Elo (PUCT) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `v0.1-baseline` | 9.6M | 20.5M | 44.20% | 71.90% | 0.03060 | 0.4647 | 0.0892 | 24.20% | 1005 | 1524 | 1677 (64n) |
+| `v0.1-baseline` | 9.6M | 20.5M | 44.20% | 71.90% | 0.03060 | 0.4647 | 0.0892 | 54.55% | 1519 | 1524 | 1677 (64n) |
+| `v0.2c-puzzle-mix` | 15.2M | 20.5M | 50.40% | 78.15% | 0.02136 | 0.5373 | 0.0788 | 74.70% | 1929 | 1816 | 1997 (64n) |

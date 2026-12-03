@@ -1,0 +1,65 @@
+{
+  "step": 5000,
+  "positions_seen": 20480000,
+  "used_ema": true,
+  "elapsed_sec": 588.9,
+  "chessbench_av": {
+    "n_positions": 2000,
+    "top1_acc": 0.507,
+    "top3_acc": 0.783,
+    "mean_wp_regret": 0.02131,
+    "median_wp_regret": 0.0,
+    "blunder_rate_010": 0.053,
+    "blunder_rate_020": 0.0175,
+    "kendall_tau": 0.53715,
+    "kendall_tau_q": 0.43276,
+    "value_mae": 0.07879,
+    "illegal_prob_mass": 0.025547,
+    "elapsed_sec": 1.8
+  },
+  "puzzles": {
+    "n_puzzles": 2000,
+    "search_nodes": 1,
+    "solve_rate": 0.247,
+    "puzzle_elo": 1014.2,
+    "puzzle_elo_ci95": [
+      990.0,
+      1038.3
+    ],
+    "by_band": {
+      "0-399": {
+        "n": 1,
+        "solve_rate": 0.0
+      },
+      "400-799": {
+        "n": 164,
+        "solve_rate": 0.439
+      },
+      "800-1199": {
+        "n": 562,
+        "solve_rate": 0.3203
+      },
+      "1200-1599": {
+        "n": 482,
+        "solve_rate": 0.251
+      },
+      "1600-1999": {
+        "n": 379,
+        "solve_rate": 0.2111
+      },
+      "2000-2399": {
+        "n": 264,
+        "solve_rate": 0.1288
+      },
+      "2400-2799": {
+        "n": 144,
+        "solve_rate": 0.0486
+      },
+      "2800-3199": {
+        "n": 4,
+        "solve_rate": 0.0
+      }
+    },
+    "elapsed_sec": 0.62
+  }
+}

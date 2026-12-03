@@ -20,47 +20,47 @@
   "puzzles_1pass": {
     "n_puzzles": 2000,
     "search_nodes": 1,
-    "solve_rate": 0.242,
-    "puzzle_elo": 1005.4,
+    "solve_rate": 0.5455,
+    "puzzle_elo": 1519.1,
     "puzzle_elo_ci95": [
-      981.2,
-      1029.6
+      1494.6,
+      1543.7
     ],
     "by_band": {
       "0-399": {
         "n": 1,
-        "solve_rate": 0.0
+        "solve_rate": 1.0
       },
       "400-799": {
         "n": 164,
-        "solve_rate": 0.4512
+        "solve_rate": 0.8598
       },
       "800-1199": {
         "n": 562,
-        "solve_rate": 0.3363
+        "solve_rate": 0.7473
       },
       "1200-1599": {
         "n": 482,
-        "solve_rate": 0.2241
+        "solve_rate": 0.6473
       },
       "1600-1999": {
         "n": 379,
-        "solve_rate": 0.1953
+        "solve_rate": 0.4116
       },
       "2000-2399": {
         "n": 264,
-        "solve_rate": 0.1023
+        "solve_rate": 0.197
       },
       "2400-2799": {
         "n": 144,
-        "solve_rate": 0.0833
+        "solve_rate": 0.0625
       },
       "2800-3199": {
         "n": 4,
         "solve_rate": 0.0
       }
     },
-    "elapsed_sec": 0.58
+    "elapsed_sec": 46.0
   },
   "stockfish_matches": [
     {

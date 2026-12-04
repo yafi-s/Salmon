@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -18,15 +19,21 @@ def _fmt_elo(v) -> str:
     return f"{float(v):.0f}" if v is not None and float(v) > 0 else "—"
 
 
+def _version_sort_key(name: str) -> tuple[int, int, str]:
+    m = re.search(r"v(\d+)\.(\d+)", name)
+    if m:
+        return (int(m.group(1)), int(m.group(2)), name)
+    return (99, 99, name)
+
+
 def main() -> None:
     repo = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("Salmon")
     ckpt_root = repo / "checkpoints"
     rows = []
 
     if ckpt_root.exists():
-        for cdir in sorted(ckpt_root.iterdir()):
-            if not cdir.is_dir():
-                continue
+        dirs = sorted([d for d in ckpt_root.iterdir() if d.is_dir()], key=lambda d: _version_sort_key(d.name))
+        for cdir in dirs:
             eval_file = cdir / "eval_full.json"
             if not eval_file.exists():
                 continue
@@ -41,13 +48,15 @@ def main() -> None:
             pz = ev.get("puzzles_1pass", {})
             matches = ev.get("stockfish_matches", [])
             sf1 = [m for m in matches if m.get("search_nodes") == 1 and m.get("estimated_elo")]
-            sfp = [m for m in matches if m.get("search_nodes", 1) > 1 and m.get("estimated_elo")]
-            pos_seen = met.get("positions_seen", ev.get("positions_seen"))
+            sfp = [m for m in matches if m.get("search_nodes", 1) >= 64 and m.get("estimated_elo")]
+            # Prefer explicit cumulative positions_seen in eval_full.json over cooldown-only metrics.json
+            pos_seen = ev.get("positions_seen") or met.get("positions_seen")
             pos_str = f"{pos_seen/1e6:.1f}M" if pos_seen else "—"
+            eval_n = f" ({av.get('n_positions', 0)//1000}k)" if av.get("n_positions") else ""
 
             rows.append(
                 {
-                    "label": ev.get("label", cdir.name),
+                    "label": f"{cdir.name}{eval_n}",
                     "params": f"{ev.get('num_parameters', cfg.get('num_parameters', 0))/1e6:.1f}M",
                     "pos": pos_str,
                     "top1": _fmt_pct(av.get("top1_acc")),
@@ -74,7 +83,9 @@ def main() -> None:
         "- **Lichess Puzzles**: DeepMind's 10,000-puzzle suite (Elo 399–2867); full-sequence exact solve rate & MLE Elo.",
         "- **Stockfish 19 Matches**: Alternating-color games across balanced ECO openings against calibrated `UCI_Elo` Stockfish 19.",
         "",
-        "| Checkpoint | Params | Trained Pos | AV Top-1 | AV Top-3 | Mean WP Regret | Kendall tau | Value MAE | Puzzle Solve | Puzzle Elo | SF19 Match Elo (1-pass) | SF19 Match Elo (PUCT) |",
+        "## Checkpoint Scaling Table",
+        "",
+        "| Checkpoint | Params | Trained Pos | AV Top-1 | AV Top-3 | Mean WP Regret | Kendall tau | Value MAE | Puzzle Solve | Puzzle Elo | SF19 Elo (1-pass) | SF19 Elo (PUCT-64) |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
     for r in rows:
@@ -83,12 +94,45 @@ def main() -> None:
             f"{r['regret']} | {r['tau']} | {r['vmae']} | {r['puz_solve']} | {r['puz_elo']} | "
             f"{r['sf1_elo']} | {r['sfp_elo']} |"
         )
-    if not rows:
-        lines.append("| *(pending)* | — | — | — | — | — | — | — | — | — | — | — |")
+
+    # Add v1.0 Inference-Time Compute Scaling Table if available
+    v10_dir = ckpt_root / "v1.0-salmon"
+    if (v10_dir / "ladder_1pass.json").exists():
+        l1 = json.load(open(v10_dir / "ladder_1pass.json"))
+        lrr = json.load(open(v10_dir / "ladder_rerank6.json"))
+        lp64 = json.load(open(v10_dir / "ladder_puct64.json"))
+        ev10 = json.load(open(v10_dir / "eval_10k.json"))
+        pz_rr = json.load(open(v10_dir / "puzzles_rerank6.json"))
+
+        lines += [
+            "",
+            "## Salmon v1.0 (67.5M) Inference-Time Compute Scaling",
+            "",
+            "| Inference Mode | GPU Forward Passes | Puzzle Solve Rate | Puzzle Elo | Stockfish 19 Match Record | Joint MLE SF19 Elo (95% CI) | ACPL (SF19 d14) |",
+            "| --- | ---: | ---: | ---: | --- | ---: | ---: |",
+            f"| **Pure 1-Pass (`search_nodes=1`)** | 1 | {ev10['puzzles_1pass']['solve_rate']*100:.2f}% (10k) | **{ev10['puzzles_1pass']['puzzle_elo']:.0f}** | "
+            f"7W-11D-2L vs 2400; 2W-8D-10L vs 2700 | **{l1['joint_mle_elo']:.0f}** ({l1['joint_mle_elo_ci95'][0]:.0f}–{l1['joint_mle_elo_ci95'][1]:.0f}) | 53.2 (vs 2700) |",
+            f"| **1-Ply Top-6 Rerank (`rerank_top_k=6`)** | 2 (1 batched) | {pz_rr['solve_rate']*100:.2f}% (2k) | **{pz_rr['puzzle_elo']:.0f}** | "
+            f"6W-11D-3L vs 2600; 0W-17D-3L vs 2900 | **{lrr['joint_mle_elo']:.0f}** ({lrr['joint_mle_elo_ci95'][0]:.0f}–{lrr['joint_mle_elo_ci95'][1]:.0f}) | **24.9** (vs 2900) |",
+            f"| **Batched PUCT-64 (`search_nodes=64`)** | 16 (batched) | {ev10['puzzles_puct']['64']['solve_rate']*100:.2f}% (400) | **{ev10['puzzles_puct']['64']['puzzle_elo']:.0f}** | "
+            f"8W-8D-4L vs 2700; 1W-11D-8L vs 3000 | **{lp64['joint_mle_elo']:.0f}** ({lp64['joint_mle_elo_ci95'][0]:.0f}–{lp64['joint_mle_elo_ci95'][1]:.0f}) | 37.2 (vs 3000) |",
+            "",
+            "## Salmon v1.0 Exact Multi-Move Puzzle Solve Rate by Rating Band",
+            "",
+            "| Rating Band | 1-Pass (n=10,000) | 1-Ply Top-6 Rerank (n=2,000) | PUCT-64 (n=400) |",
+            "| --- | ---: | ---: | ---: |",
+        ]
+        b1 = ev10["puzzles_1pass"]["by_band"]
+        brr = pz_rr["by_band"]
+        b64 = ev10["puzzles_puct"]["64"]["by_band"]
+        for bk in ("400-799", "800-1199", "1200-1599", "1600-1999", "2000-2399", "2400-2799"):
+            lines.append(
+                f"| {bk} | {b1[bk]['solve_rate']*100:.2f}% | {brr[bk]['solve_rate']*100:.2f}% | {b64[bk]['solve_rate']*100:.2f}% |"
+            )
 
     out = repo / "BENCHMARKS.md"
     out.write_text("\n".join(lines) + "\n")
-    print(f"Updated {out} with {len(rows)} checkpoint(s).")
+    print(f"Updated {out} cleanly with {len(rows)} checkpoint(s).")
 
 
 if __name__ == "__main__":

@@ -328,9 +328,12 @@ class SalmonEngine:
         expand_batch([(root, root_board.copy(stack=False), [root])])
         nodes_done = 1
 
+        # Dynamic batch size: smaller batches give deeper tactical tree search
+        eff_batch = min(batch_size, 4 if num_nodes <= 64 else 8)
+
         # Batched PUCT simulations with virtual loss and AlphaZero/Lc0 log c_puct scaling
         while nodes_done < num_nodes:
-            cur_batch = min(batch_size, num_nodes - nodes_done)
+            cur_batch = min(eff_batch, num_nodes - nodes_done)
             pending: List[Tuple[_PUCTNode, chess.Board, List[_PUCTNode]]] = []
             vl_paths: List[List[_PUCTNode]] = []
 
@@ -342,8 +345,8 @@ class SalmonEngine:
                 while node.expanded and node.children and node.terminal_value is None:
                     sqrt_n = math.sqrt(max(1, node.visits))
                     c_eff = c_puct + math.log((node.visits + 19652.0 + 1.0) / 19652.0)
-                    parent_q = 1.0 - node.q_value
-                    fpu = max(0.0, parent_q - 0.18)
+                    # node.q_value is already from node's STM POV; FPU reduction discourages unvisited low-prior moves
+                    fpu = max(0.0, node.q_value - 0.20)
                     best_score = -1e9
                     best_mv = None
                     best_child = None
@@ -360,16 +363,17 @@ class SalmonEngine:
                     node = best_child
                     path.append(node)
 
-                for n in path:
+                # Pure visit virtual loss (divides exploration bonus without distorting minimax sign)
+                for n in path[1:]:
                     n.visits += 1
-                    n.value_sum += 1.0
+                    n.value_sum += 0.5
                 vl_paths.append(path)
                 pending.append((node, b, path))
 
             for path in vl_paths:
-                for n in path:
+                for n in path[1:]:
                     n.visits -= 1
-                    n.value_sum -= 1.0
+                    n.value_sum -= 0.5
 
             expand_batch(pending)
             nodes_done += cur_batch

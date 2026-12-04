@@ -1,14 +1,24 @@
 # Salmon
 
-**Salmon** is a neural chess next-move prediction model built on a 64-square Chessformer architecture with **Smolgen** dynamic position-dependent attention biases, **MA-gating**, a **bilinear from-to + promotion policy head**, a **MultiPV action-value $$Q$$-head**, an **HL-Gauss 128-bin + WDL state-value head**, and **training-only 2-ply / 3-ply Stockfish PV lookahead heads**.
+**Salmon** is a 67.5M-parameter neural chess next-move prediction model built on a 64-square Chessformer architecture with **Smolgen** dynamic position-dependent attention biases, **MA-gating**, fused SDPA attention, **Muon + AdamW** optimization, a **1,880-move bilinear policy & action-value Q-head**, an **HL-Gauss 128-bin + WDL state-value head**, and **training-only 2-ply / 3-ply Stockfish PV lookahead heads**.
 
-## Architecture Highlights
+Trained across **117.1M position-steps** drawn from **134.4M unique deep Stockfish MultiPV evaluations** (depth >= 18, median depth 26, p90 depth 57) and **4.0M disjoint 40-meganode Lichess tactical puzzles**, **Salmon v1.0** reaches **2519 calibrated Stockfish 19 Elo with a single forward pass (zero search)**, **2750 Stockfish 19 Elo with a single batched 1-ply top-6 value rerank (~1.5 ms on GPU, 24.9 ACPL vs SF19 2900)**, and **2819 Stockfish 19 Elo with 64-node batched PUCT search**.
 
-- **Side-to-Move Canonical 64-Square Tokenization**: Vertically flips Black-to-move positions (`sq ^ 56`) with rich piece, castling, en-passant, king-relative geometry, and Lc0-style global board context embeddings.
-- **Smolgen + 2D Relative Attention + QK-Norm**: Dynamic per-position attention logit biases (`64×64` per head) combined with static 2D `(dr, df)` relative biases and SwiGLU feed-forward blocks.
-- **1,880-Move Exact Bilinear Move Heads**: Covers all 1,792 legal queen-ray & knight moves plus all 88 explicit pawn promotions (`Q/R/B/N`), powering both the Policy head and the MultiPV Action-Value $$Q$$-head.
-- **Multi-Task Stockfish Distillation**: Trained on tens of millions of depth 20–60+ Stockfish MultiPV evaluations (`Lichess/chess-position-evaluations`) and disjoint 40-meganode Lichess tactical puzzles, with hard/soft MultiPV policy distillation, HL-Gauss categorical value targets, and 2-ply/3-ply PV continuation supervision.
-- **Dual-Mode Inference**: Instant single-forward-pass next-move prediction (`search_nodes=1`, optional Policy+$$Q$$ fusion) plus optional GPU-batched PUCT tree search (`search_nodes > 1`).
+![Salmon Progression](assets/salmon_scaling_progression.png)
+
+## Headline Results (`v1.0-salmon`, 67.5M params)
+
+All benchmarks are strictly zero-leakage (118,663 evaluation FENs and all 10,000 DeepMind ChessBench puzzle IDs excluded from training):
+
+| Mode | Forward Passes | ChessBench AV Top-1 / Top-3 (10k) | Mean WP Regret / Value MAE (10k) | Lichess Puzzles Solve / Elo | Stockfish 19 Match Record | Calibrated SF19 Elo (95% CI) |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| **Pure 1-Pass (`search_nodes=1`)** | 1 | **59.86% / 85.08%** | **0.01147 / 0.0365** | **90.03% / 2300** (10k) | 7W-11D-2L vs 2400; 2W-8D-10L vs 2700 | **2519** (2401–2637) |
+| **1-Ply Top-6 Rerank (`rerank_top_k=6`)** | 2 (batched) | — | — | **90.95% / 2401** (2k) | 6W-11D-3L vs 2600; 0W-17D-3L vs 2900 | **2750** (2632–2868) |
+| **Batched PUCT-64 (`search_nodes=64`)** | 16 (batched) | — | — | **96.50% / 2596** (400) | 8W-8D-4L vs 2700; 1W-11D-8L vs 3000 | **2819** (2701–2937) |
+
+![Salmon Inference Scaling](assets/salmon_inference_compute_scaling.png)
+
+![Salmon Puzzle Elo Bands](assets/salmon_puzzle_elo_bands.png)
 
 ## Quickstart
 
@@ -16,12 +26,33 @@
 import chess
 from salmon import SalmonEngine
 
-engine = SalmonEngine.from_pretrained("checkpoints/latest")
+engine = SalmonEngine.from_pretrained("checkpoints/v1.0-salmon")
 board = chess.Board()
-pred = engine.predict_move(board, search_nodes=1)
-print(pred.move.uci(), f"win_prob={pred.win_prob:.3f}", pred.top_moves[:3])
+
+# 1. Pure single-forward-pass next-move prediction (~1 ms on GPU, 2519 SF19 Elo)
+pred_1pass = engine.predict_move(board, search_nodes=1)
+print("1-pass:", pred_1pass.move.uci(), f"wp={pred_1pass.win_prob:.3f}", pred_1pass.top_moves[:3])
+
+# 2. Single-batch 1-ply top-6 value rerank (~1.5 ms on GPU, 2750 SF19 Elo)
+pred_rerank = engine.predict_move(board, search_nodes=1, rerank_top_k=6)
+print("1-ply rerank:", pred_rerank.move.uci(), f"wp={pred_rerank.win_prob:.3f}")
+
+# 3. GPU-batched PUCT-64 search (2819 SF19 Elo, 96.5% puzzle solve rate)
+pred_puct = engine.predict_move(board, search_nodes=64)
+print("PUCT-64:", pred_puct.move.uci(), f"wp={pred_puct.win_prob:.3f}")
 ```
 
-## Checkpoints & Benchmarks
+## Architecture & Training Summary
 
-See [`BENCHMARKS.md`](BENCHMARKS.md) for the complete checkpoint progression across DeepMind ChessBench Action-Value, Lichess Tactical Puzzles (Elo 400–2867), and calibrated Stockfish 19 head-to-head matches.
+- **64-Square Canonical Board Representation**: Side-to-move vertical flip (`sq ^ 56`) encoding 13 piece channels, en-passant, castling rights, static geometry, king-relative coordinates, Lc0-style global piece projection, learned multiplicative-additive square gating (**MA-gating**), and a pre-encoder SwiGLU FFN.
+- **Smolgen + 2D Relative Attention + QK-Norm**: 12 Transformer layers (`d_model=512`, `16` heads, `d_ff=1536` SwiGLU) with **Smolgen** dynamic position-dependent `64x64` attention biases, 225 learned 2D `(dr, df)` relative offsets, QK-RMSNorm, and PyTorch fused SDPA.
+- **Multi-Task Stockfish MultiPV Distillation**:
+  - **1,880-Move Bilinear Policy Head**: Exact legal move vocabulary (1,792 queen-ray & knight moves + 88 explicit promotions), supervised by Stockfish best-move cross-entropy + MultiPV Boltzmann soft-policy KL divergence.
+  - **MultiPV Action-Value Q-Head**: Bilinear head supervised across all available Stockfish MultiPV `(move, win_prob)` pairs.
+  - **HL-Gauss 128-Bin + WDL Value Head**: Multi-query attention pooling predicting calibrated Stockfish win probability (0.0365 MAE on 10k unseen positions) and WDL probabilities.
+  - **Training-Only 2-Ply & 3-Ply PV Lookahead Heads**: Supervise opponent Stockfish reply (`m1`) and 3rd-ply follow-up (`m2`) during training with zero inference cost.
+- **Optimization**: `MuonAdamW` (5-step bfloat16 Newton-Schulz orthogonalized momentum on 91.6% of weights + decoupled AdamW on embeddings/norms/heads), depth + tactical-criticality sample weighting, value-masked tactical puzzle mixing (8% main + 16% cooldown), and EMA.
+
+## Checkpoint History
+
+Every milestone checkpoint is committed in sharded `<75 MB` `bfloat16` `.safetensors` format and tagged (`v0.1` through `v1.0`). See [`BENCHMARKS.md`](BENCHMARKS.md) for the complete ablation and scaling progression.

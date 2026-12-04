@@ -1,0 +1,192 @@
+{
+  "label": "v1.0-salmon",
+  "ckpt": "Salmon/checkpoints/v1.0-salmon",
+  "num_parameters": 67481523,
+  "q_fusion_alpha": 0.0,
+  "q_alpha_sweep": {
+    "0.0": {
+      "n_positions": 1000,
+      "top1_acc": 0.616,
+      "top3_acc": 0.857,
+      "mean_wp_regret": 0.01061,
+      "median_wp_regret": 0.0,
+      "blunder_rate_010": 0.023,
+      "blunder_rate_020": 0.006,
+      "kendall_tau": 0.5875,
+      "kendall_tau_q": 0.4961,
+      "value_mae": 0.0367,
+      "illegal_prob_mass": 0.018249,
+      "elapsed_sec": 2.19
+    },
+    "0.1": {
+      "n_positions": 1000,
+      "top1_acc": 0.617,
+      "top3_acc": 0.857,
+      "mean_wp_regret": 0.01075,
+      "median_wp_regret": 0.0,
+      "blunder_rate_010": 0.024,
+      "blunder_rate_020": 0.006,
+      "kendall_tau": 0.58729,
+      "kendall_tau_q": 0.4961,
+      "value_mae": 0.0367,
+      "illegal_prob_mass": 0.018249,
+      "elapsed_sec": 0.73
+    },
+    "0.2": {
+      "n_positions": 1000,
+      "top1_acc": 0.616,
+      "top3_acc": 0.856,
+      "mean_wp_regret": 0.01083,
+      "median_wp_regret": 0.0,
+      "blunder_rate_010": 0.025,
+      "blunder_rate_020": 0.006,
+      "kendall_tau": 0.58744,
+      "kendall_tau_q": 0.4961,
+      "value_mae": 0.0367,
+      "illegal_prob_mass": 0.018249,
+      "elapsed_sec": 0.73
+    },
+    "0.35": {
+      "n_positions": 1000,
+      "top1_acc": 0.616,
+      "top3_acc": 0.857,
+      "mean_wp_regret": 0.01085,
+      "median_wp_regret": 0.0,
+      "blunder_rate_010": 0.024,
+      "blunder_rate_020": 0.006,
+      "kendall_tau": 0.58852,
+      "kendall_tau_q": 0.4961,
+      "value_mae": 0.0367,
+      "illegal_prob_mass": 0.018249,
+      "elapsed_sec": 0.72
+    },
+    "0.5": {
+      "n_positions": 1000,
+      "top1_acc": 0.616,
+      "top3_acc": 0.857,
+      "mean_wp_regret": 0.0109,
+      "median_wp_regret": 0.0,
+      "blunder_rate_010": 0.024,
+      "blunder_rate_020": 0.006,
+      "kendall_tau": 0.58746,
+      "kendall_tau_q": 0.4961,
+      "value_mae": 0.0367,
+      "illegal_prob_mass": 0.018249,
+      "elapsed_sec": 0.72
+    },
+    "0.75": {
+      "n_positions": 1000,
+      "top1_acc": 0.616,
+      "top3_acc": 0.86,
+      "mean_wp_regret": 0.01091,
+      "median_wp_regret": 0.0,
+      "blunder_rate_010": 0.024,
+      "blunder_rate_020": 0.006,
+      "kendall_tau": 0.58629,
+      "kendall_tau_q": 0.4961,
+      "value_mae": 0.0367,
+      "illegal_prob_mass": 0.018249,
+      "elapsed_sec": 0.73
+    }
+  },
+  "best_q_alpha": 0.0,
+  "chessbench_av": {
+    "n_positions": 10000,
+    "top1_acc": 0.5986,
+    "top3_acc": 0.8508,
+    "mean_wp_regret": 0.01147,
+    "median_wp_regret": 0.0,
+    "blunder_rate_010": 0.0214,
+    "blunder_rate_020": 0.0057,
+    "kendall_tau": 0.59487,
+    "kendall_tau_q": 0.50901,
+    "value_mae": 0.0365,
+    "illegal_prob_mass": 0.017836,
+    "elapsed_sec": 7.61
+  },
+  "puzzles_1pass": {
+    "n_puzzles": 10000,
+    "search_nodes": 1,
+    "solve_rate": 0.9003,
+    "puzzle_elo": 2299.5,
+    "puzzle_elo_ci95": [
+      2284.0,
+      2314.9
+    ],
+    "by_band": {
+      "0-399": {
+        "n": 1,
+        "solve_rate": 1.0
+      },
+      "400-799": {
+        "n": 850,
+        "solve_rate": 1.0
+      },
+      "800-1199": {
+        "n": 2886,
+        "solve_rate": 0.991
+      },
+      "1200-1599": {
+        "n": 2485,
+        "solve_rate": 0.9686
+      },
+      "1600-1999": {
+        "n": 1923,
+        "solve_rate": 0.9106
+      },
+      "2000-2399": {
+        "n": 1372,
+        "solve_rate": 0.7048
+      },
+      "2400-2799": {
+        "n": 479,
+        "solve_rate": 0.3486
+      },
+      "2800-3199": {
+        "n": 4,
+        "solve_rate": 0.0
+      }
+    },
+    "elapsed_sec": 9.15
+  },
+  "puzzles_puct": {
+    "64": {
+      "n_puzzles": 400,
+      "search_nodes": 64,
+      "solve_rate": 0.965,
+      "puzzle_elo": 2596.2,
+      "puzzle_elo_ci95": [
+        2488.8,
+        2703.7
+      ],
+      "by_band": {
+        "400-799": {
+          "n": 31,
+          "solve_rate": 1.0
+        },
+        "800-1199": {
+          "n": 113,
+          "solve_rate": 1.0
+        },
+        "1200-1599": {
+          "n": 81,
+          "solve_rate": 1.0
+        },
+        "1600-1999": {
+          "n": 86,
+          "solve_rate": 0.9767
+        },
+        "2000-2399": {
+          "n": 71,
+          "solve_rate": 0.9155
+        },
+        "2400-2799": {
+          "n": 18,
+          "solve_rate": 0.6667
+        }
+      },
+      "elapsed_sec": 142.22
+    }
+  },
+  "stockfish_matches": []
+}

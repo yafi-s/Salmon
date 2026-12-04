@@ -1,0 +1,41 @@
+{
+  "ckpt": "Salmon/checkpoints/v1.0-salmon",
+  "search_nodes": 1,
+  "q_fusion_alpha": 0.0,
+  "joint_mle_elo": 2518.7,
+  "joint_mle_elo_ci95": [
+    2400.6,
+    2636.8
+  ],
+  "matches": [
+    {
+      "opponent": "Stockfish19_Elo2400",
+      "search_nodes": 1,
+      "games": 20,
+      "wins": 7,
+      "draws": 11,
+      "losses": 2,
+      "score": 0.625,
+      "elo_diff": 88.7,
+      "estimated_elo": 2488.7,
+      "elapsed_sec": 56.26
+    },
+    {
+      "opponent": "Stockfish19_Elo2700",
+      "search_nodes": 1,
+      "games": 20,
+      "wins": 2,
+      "draws": 8,
+      "losses": 10,
+      "score": 0.3,
+      "elo_diff": -147.2,
+      "estimated_elo": 2552.8,
+      "elapsed_sec": 109.64,
+      "acpl": 53.17,
+      "median_cpl": 13.5,
+      "mean_move_wp_loss": 0.02123,
+      "blunder_rate_200cp": 0.0433,
+      "acpl_n_moves": 300
+    }
+  ]
+}

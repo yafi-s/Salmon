@@ -1,0 +1,191 @@
+{
+  "winner": "cooldown_end",
+  "candidates": {
+    "v0.6": {
+      "av": {
+        "n_positions": 2000,
+        "top1_acc": 0.607,
+        "top3_acc": 0.8525,
+        "mean_wp_regret": 0.01102,
+        "median_wp_regret": 0.0,
+        "blunder_rate_010": 0.022,
+        "blunder_rate_020": 0.0055,
+        "kendall_tau": 0.59059,
+        "kendall_tau_q": 0.50129,
+        "value_mae": 0.03685,
+        "illegal_prob_mass": 0.019295,
+        "elapsed_sec": 2.95
+      },
+      "puzzles": {
+        "n_puzzles": 2000,
+        "search_nodes": 1,
+        "solve_rate": 0.8765,
+        "puzzle_elo": 2282.8,
+        "puzzle_elo_ci95": [
+          2249.5,
+          2316.0
+        ],
+        "by_band": {
+          "0-399": {
+            "n": 1,
+            "solve_rate": 1.0
+          },
+          "400-799": {
+            "n": 164,
+            "solve_rate": 1.0
+          },
+          "800-1199": {
+            "n": 562,
+            "solve_rate": 0.9858
+          },
+          "1200-1599": {
+            "n": 482,
+            "solve_rate": 0.9585
+          },
+          "1600-1999": {
+            "n": 379,
+            "solve_rate": 0.8865
+          },
+          "2000-2399": {
+            "n": 264,
+            "solve_rate": 0.7045
+          },
+          "2400-2799": {
+            "n": 144,
+            "solve_rate": 0.3472
+          },
+          "2800-3199": {
+            "n": 4,
+            "solve_rate": 0.0
+          }
+        },
+        "elapsed_sec": 4.47
+      },
+      "composite": 3138.2
+    },
+    "cooldown_end": {
+      "av": {
+        "n_positions": 2000,
+        "top1_acc": 0.6055,
+        "top3_acc": 0.854,
+        "mean_wp_regret": 0.01105,
+        "median_wp_regret": 0.0,
+        "blunder_rate_010": 0.0245,
+        "blunder_rate_020": 0.006,
+        "kendall_tau": 0.59118,
+        "kendall_tau_q": 0.50416,
+        "value_mae": 0.03779,
+        "illegal_prob_mass": 0.018905,
+        "elapsed_sec": 1.46
+      },
+      "puzzles": {
+        "n_puzzles": 2000,
+        "search_nodes": 1,
+        "solve_rate": 0.8885,
+        "puzzle_elo": 2323.6,
+        "puzzle_elo_ci95": [
+          2289.5,
+          2357.7
+        ],
+        "by_band": {
+          "0-399": {
+            "n": 1,
+            "solve_rate": 1.0
+          },
+          "400-799": {
+            "n": 164,
+            "solve_rate": 1.0
+          },
+          "800-1199": {
+            "n": 562,
+            "solve_rate": 0.9875
+          },
+          "1200-1599": {
+            "n": 482,
+            "solve_rate": 0.973
+          },
+          "1600-1999": {
+            "n": 379,
+            "solve_rate": 0.9156
+          },
+          "2000-2399": {
+            "n": 264,
+            "solve_rate": 0.7197
+          },
+          "2400-2799": {
+            "n": 144,
+            "solve_rate": 0.3542
+          },
+          "2800-3199": {
+            "n": 4,
+            "solve_rate": 0.0
+          }
+        },
+        "elapsed_sec": 3.59
+      },
+      "composite": 3176.6
+    },
+    "v1.0_swa": {
+      "av": {
+        "n_positions": 2000,
+        "top1_acc": 0.605,
+        "top3_acc": 0.8575,
+        "mean_wp_regret": 0.011,
+        "median_wp_regret": 0.0,
+        "blunder_rate_010": 0.024,
+        "blunder_rate_020": 0.006,
+        "kendall_tau": 0.59186,
+        "kendall_tau_q": 0.50528,
+        "value_mae": 0.03734,
+        "illegal_prob_mass": 0.01888,
+        "elapsed_sec": 1.46
+      },
+      "puzzles": {
+        "n_puzzles": 2000,
+        "search_nodes": 1,
+        "solve_rate": 0.8845,
+        "puzzle_elo": 2309.8,
+        "puzzle_elo_ci95": [
+          2275.9,
+          2343.6
+        ],
+        "by_band": {
+          "0-399": {
+            "n": 1,
+            "solve_rate": 1.0
+          },
+          "400-799": {
+            "n": 164,
+            "solve_rate": 1.0
+          },
+          "800-1199": {
+            "n": 562,
+            "solve_rate": 0.9893
+          },
+          "1200-1599": {
+            "n": 482,
+            "solve_rate": 0.971
+          },
+          "1600-1999": {
+            "n": 379,
+            "solve_rate": 0.8997
+          },
+          "2000-2399": {
+            "n": 264,
+            "solve_rate": 0.7197
+          },
+          "2400-2799": {
+            "n": 144,
+            "solve_rate": 0.3403
+          },
+          "2800-3199": {
+            "n": 4,
+            "solve_rate": 0.0
+          }
+        },
+        "elapsed_sec": 2.27
+      },
+      "composite": 3162.3
+    }
+  }
+}

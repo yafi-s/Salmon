@@ -1,0 +1,185 @@
+{
+  "label": "v1.0-salmon",
+  "ckpt": "Salmon/checkpoints/v1.0-salmon",
+  "num_parameters": 67481523,
+  "positions_seen": 117145600,
+  "q_fusion_alpha": 0.0,
+  "chessbench_av": {
+    "n_positions": 10000,
+    "top1_acc": 0.5986,
+    "top3_acc": 0.8508,
+    "mean_wp_regret": 0.01147,
+    "median_wp_regret": 0.0,
+    "blunder_rate_010": 0.0214,
+    "blunder_rate_020": 0.0057,
+    "kendall_tau": 0.59487,
+    "kendall_tau_q": 0.50901,
+    "value_mae": 0.0365,
+    "illegal_prob_mass": 0.017836,
+    "elapsed_sec": 7.61
+  },
+  "puzzles_1pass": {
+    "n_puzzles": 10000,
+    "search_nodes": 1,
+    "solve_rate": 0.9003,
+    "puzzle_elo": 2299.5,
+    "puzzle_elo_ci95": [
+      2284.0,
+      2314.9
+    ],
+    "by_band": {
+      "0-399": {
+        "n": 1,
+        "solve_rate": 1.0
+      },
+      "400-799": {
+        "n": 850,
+        "solve_rate": 1.0
+      },
+      "800-1199": {
+        "n": 2886,
+        "solve_rate": 0.991
+      },
+      "1200-1599": {
+        "n": 2485,
+        "solve_rate": 0.9686
+      },
+      "1600-1999": {
+        "n": 1923,
+        "solve_rate": 0.9106
+      },
+      "2000-2399": {
+        "n": 1372,
+        "solve_rate": 0.7048
+      },
+      "2400-2799": {
+        "n": 479,
+        "solve_rate": 0.3486
+      },
+      "2800-3199": {
+        "n": 4,
+        "solve_rate": 0.0
+      }
+    },
+    "elapsed_sec": 9.15
+  },
+  "puzzles_rerank6": {
+    "n_puzzles": 2000,
+    "search_nodes": 1,
+    "solve_rate": 0.9095,
+    "puzzle_elo": 2400.9,
+    "puzzle_elo_ci95": [
+      2364.9,
+      2436.9
+    ],
+    "by_band": {
+      "0-399": {
+        "n": 1,
+        "solve_rate": 1.0
+      },
+      "400-799": {
+        "n": 164,
+        "solve_rate": 0.9939
+      },
+      "800-1199": {
+        "n": 562,
+        "solve_rate": 0.9911
+      },
+      "1200-1599": {
+        "n": 482,
+        "solve_rate": 0.9751
+      },
+      "1600-1999": {
+        "n": 379,
+        "solve_rate": 0.9208
+      },
+      "2000-2399": {
+        "n": 264,
+        "solve_rate": 0.7727
+      },
+      "2400-2799": {
+        "n": 144,
+        "solve_rate": 0.5208
+      },
+      "2800-3199": {
+        "n": 4,
+        "solve_rate": 0.0
+      }
+    },
+    "elapsed_sec": 100.71
+  },
+  "puzzles_puct": {
+    "64": {
+      "n_puzzles": 400,
+      "search_nodes": 64,
+      "solve_rate": 0.965,
+      "puzzle_elo": 2596.2,
+      "puzzle_elo_ci95": [
+        2488.8,
+        2703.7
+      ],
+      "by_band": {
+        "400-799": {
+          "n": 31,
+          "solve_rate": 1.0
+        },
+        "800-1199": {
+          "n": 113,
+          "solve_rate": 1.0
+        },
+        "1200-1599": {
+          "n": 81,
+          "solve_rate": 1.0
+        },
+        "1600-1999": {
+          "n": 86,
+          "solve_rate": 0.9767
+        },
+        "2000-2399": {
+          "n": 71,
+          "solve_rate": 0.9155
+        },
+        "2400-2799": {
+          "n": 18,
+          "solve_rate": 0.6667
+        }
+      },
+      "elapsed_sec": 142.22
+    }
+  },
+  "stockfish_matches": [
+    {
+      "opponent": "Stockfish19_Ladder_2400_2700",
+      "search_nodes": 1,
+      "games": 40,
+      "estimated_elo": 2518.7,
+      "elo_ci95": [
+        2400.6,
+        2636.8
+      ],
+      "acpl": 53.17
+    },
+    {
+      "opponent": "Stockfish19_Ladder_2600_2900_rerank6",
+      "search_nodes": 7,
+      "games": 40,
+      "estimated_elo": 2750.0,
+      "elo_ci95": [
+        2632.1,
+        2867.9
+      ],
+      "acpl": 24.87
+    },
+    {
+      "opponent": "Stockfish19_Ladder_2700_3000",
+      "search_nodes": 64,
+      "games": 40,
+      "estimated_elo": 2818.7,
+      "elo_ci95": [
+        2700.6,
+        2936.8
+      ],
+      "acpl": 37.25
+    }
+  ]
+}

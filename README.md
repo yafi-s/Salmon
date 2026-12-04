@@ -53,6 +53,14 @@ print("PUCT-64:", pred_puct.move.uci(), f"wp={pred_puct.win_prob:.3f}")
   - **Training-Only 2-Ply & 3-Ply PV Lookahead Heads**: Supervise opponent Stockfish reply (`m1`) and 3rd-ply follow-up (`m2`) during training with zero inference cost.
 - **Optimization**: `MuonAdamW` (5-step bfloat16 Newton-Schulz orthogonalized momentum on 91.6% of weights + decoupled AdamW on embeddings/norms/heads), depth + tactical-criticality sample weighting, value-masked tactical puzzle mixing (8% main + 16% cooldown), and EMA.
 
+## Documentation
+
+- [**Architecture Specification (`docs/ARCHITECTURE.md`)**](docs/ARCHITECTURE.md): Complete tensor flow, canonical 64-square representation, 1,880-move vocabulary, Smolgen dynamic attention bias, multi-task heads, and parameter presets.
+- [**Data Pipeline, Losses & Training (`docs/DATA_AND_TRAINING.md`)**](docs/DATA_AND_TRAINING.md): 138.4M-position dataset construction, zero-leakage filtering, 64-byte binary format, multi-task Stockfish MultiPV loss equations, `MuonAdamW` optimizer, and H100 run logs.
+- [**Inference Modes & PUCT Search (`docs/INFERENCE_AND_SEARCH.md`)**](docs/INFERENCE_AND_SEARCH.md): Pure 1-pass vs. single-batch 1-ply top-6 reranking vs. GPU-batched PUCT-64 search, Q-fusion analysis, and Stockfish 19 match breakdowns.
+- [**Build Log, Ablations & Reproduction (`docs/BUILD_LOG.md`)**](docs/BUILD_LOG.md): Commit-by-commit development history, controlled ablation tables, bug post-mortems, end-to-end reproduction commands, and roadmap.
+- [**Benchmark Progression (`BENCHMARKS.md`)**](BENCHMARKS.md): Complete checkpoint metrics table across ChessBench AV, Lichess Puzzles (400–2867 Elo), and Stockfish 19 ladders.
+
 ## Checkpoint History
 
 Every milestone checkpoint is committed in sharded `<75 MB` `bfloat16` `.safetensors` format and tagged (`v0.1` through `v1.0`). See [`BENCHMARKS.md`](BENCHMARKS.md) for the complete ablation and scaling progression.

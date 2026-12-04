@@ -20,3 +20,14 @@ raw_data/
 *.idx
 runs/
 wandb/
+*.onnx
+*.onnx.data
+*.engine
+trt_cache/
+ort_gpu/
+ort_gpu.zip
+ort_gpu_pkg/
+cpp/build/
+cpp/salmon-uci
+cpp/test_cpp_parity
+

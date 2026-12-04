@@ -59,7 +59,8 @@ print("PUCT-64:", pred_puct.move.uci(), f"wp={pred_puct.win_prob:.3f}")
 - [**Data Pipeline, Losses & Training (`docs/DATA_AND_TRAINING.md`)**](docs/DATA_AND_TRAINING.md): 138.4M-position dataset construction, zero-leakage filtering, 64-byte binary format, multi-task Stockfish MultiPV loss equations, `MuonAdamW` optimizer, and H100 run logs.
 - [**Inference Modes & PUCT Search (`docs/INFERENCE_AND_SEARCH.md`)**](docs/INFERENCE_AND_SEARCH.md): Pure 1-pass vs. single-batch 1-ply top-6 reranking vs. GPU-batched PUCT-64 search, Q-fusion analysis, and Stockfish 19 match breakdowns.
 - [**Build Log, Ablations & Reproduction (`docs/BUILD_LOG.md`)**](docs/BUILD_LOG.md): Commit-by-commit development history, controlled ablation tables, bug post-mortems, end-to-end reproduction commands, and roadmap.
-- [**C++20 UCI Engine & RTX 3070 Guide (`cpp/README.md`)**](cpp/README.md): Build `salmon-uci` with ONNX Runtime CUDA/TensorRT EP or native TensorRT FP16 `.engine`, export `v1.0-salmon` via `scripts/export_onnx.py` (zero retraining), and benchmark with `cutechess-cli`.
+- [**C++17 UCI Migration & Improvements (`docs/CPP_MIGRATION.md`)**](docs/CPP_MIGRATION.md): Zero-retraining TensorRT-safe ONNX export, Python→C++ architectural and search improvements (bitboards, Zobrist cache, subtree reuse, WDL contempt, async UCI), bug catches, bit-exact verification results, and RTX 3070 scaling profile.
+- [**C++17 Build & RTX 3070 Quickstart (`cpp/README.md`)**](cpp/README.md): Build `salmon-uci` with ONNX Runtime CUDA/TensorRT EP or native TensorRT FP16 `.engine`, export `v1.0-salmon` via `scripts/export_onnx.py`, and benchmark with `cutechess-cli`.
 - [**Benchmark Progression (`BENCHMARKS.md`)**](BENCHMARKS.md): Complete checkpoint metrics table across ChessBench AV, Lichess Puzzles (400–2867 Elo), and Stockfish 19 ladders.
 
 ## Checkpoint History

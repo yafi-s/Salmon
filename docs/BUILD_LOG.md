@@ -18,6 +18,8 @@ Every model milestone was verified by fresh-load inference, unit tests, and lock
 | `v0.5` | `ac9e8c1` | Flagship 67.5M, 75% | 67.5M | 76.8M | 59.85% AV Top-1, 0.0390 Value MAE, **2246** Puzzle Elo (86.5% solve) |
 | `v0.6` | `53d9e56` | Flagship 67.5M, 100% pretraining | 67.5M | 102.4M | 60.65% AV Top-1, 0.0369 Value MAE, **2284** Puzzle Elo, **2583** SF19 1-pass (10W-17D-3L vs 2500!) |
 | **`v1.0`** | `ab145fe` | Final 67.5M after 16% tactical puzzle cooldown + fixed PUCT FPU | 67.5M | 117.1M | **90.03%** 10k puzzles (**2300** Elo), **2519** 1-pass / **2750** 1-ply / **2819** PUCT-64 SF19 Elo |
+| `docs` | `6bac094` | Full technical docs (`ARCHITECTURE`, `DATA_AND_TRAINING`, `INFERENCE_AND_SEARCH`, `BUILD_LOG`) | — | — | Self-contained repo + `scripts/build_eval_sets.py` |
+| `cpp-uci` | `ec53714` | TensorRT-safe ONNX exporter, Python UCI, and C++17 UCI + batched PUCT (`salmon-uci`) | 67.5M | — | **0.000000** ONNX value diff; **0 cp** live C++↔PyTorch diff; **309 boards / 8,971 moves** bit-exact |
 
 ---
 
@@ -145,4 +147,4 @@ python scripts/elo_ladder.py \
   1. **Longer Pretraining & Scale**: `v0.6`/`v1.0` policy loss was still steadily falling (`1.116 -> 1.025`) after less than 1 full epoch over the 138.4M packed positions. Continuing training on all 20 Lichess shards (~340M unique positions) or scaling to `flagship` (87.5M) / `large` (120.8M) will continue lifting pure 1-pass strength cleanly.
   2. **Board History & Repetition Awareness**: Adding 1–7 previous ply history planes (like Lc0 BT4) would help the network directly handle 3-fold repetition avoidance and move-order subtleties in endgames.
   3. **Self-Play / Gumbel MuZero Post-Training**: Distilling from Stockfish gets Salmon rapidly to 2500–2800+ Elo; reinforcement learning over its own PUCT search (`search_nodes=400+`) can push tactical consistency past 3000+ Elo.
-  4. **C++ / ONNX / TensorRT UCI Wrapper**: Exporting `v1.0-salmon` to TensorRT FP16/FP8 with a multi-threaded C++ PUCT tree would enable 5,000–20,000+ nodes/sec on a single GPU for tournament play.
+  4. **C++ / ONNX / TensorRT UCI Wrapper *(Completed in `ec53714`)* **: Shipped `scripts/export_onnx.py`, `salmon/uci.py`, and the C++17 `cpp/salmon-uci` engine (bitboard movegen, subtree reuse, 64-bit Zobrist cache, WDL contempt, ONNX Runtime CUDA/TRT EP + native TensorRT FP16 `.engine`). See [`docs/CPP_MIGRATION.md`](CPP_MIGRATION.md) and [`cpp/README.md`](../cpp/README.md); next systems upgrade is optional Syzygy 6-piece endgame tablebase probing (`Fathom`).

@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 
@@ -24,6 +25,46 @@ def _version_sort_key(name: str) -> tuple[int, int, str]:
     if m:
         return (int(m.group(1)), int(m.group(2)), name)
     return (99, 99, name)
+
+
+def cloud_match_section(result: dict, *, include_sides: bool = False) -> list[str]:
+    config = result["config"]
+    games = result["game_records"]
+    summary = result["summary"]
+    wins, draws, losses = (summary[key] for key in ("wins", "draws", "losses"))
+    low, high = summary["paired_bootstrap_95pct_score"]
+    elo_low, elo_high = summary["paired_bootstrap_95pct_relative_elo"]
+    lines = [
+        "| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | Match-relative Elo (95% paired interval) |",
+        "| ---: | ---: | ---: | ---: | ---: |",
+        f"| {config['nodes']:,} | {len(games)} | {wins}–{draws}–{losses} | "
+        f"{wins + draws / 2:g}/{len(games)} ({summary['score']:.1%}, {low:.1%}–{high:.1%}) | "
+        f"{summary['match_relative_elo']:+.0f} ({elo_low:+.0f} to {elo_high:+.0f}) |",
+    ]
+    if include_sides:
+        lines += [
+            "",
+            "| Salmon side | Wins | Draws | Losses | Score |",
+            "| --- | ---: | ---: | ---: | ---: |",
+        ]
+        for side in ("white", "black"):
+            scores = Counter(game["score"] for game in games if game["side"] == side)
+            score = scores[1] + scores[0.5] / 2
+            lines.append(
+                f"| {side.title()} | {scores[1]} | {scores[0.5]} | {scores[0]} | "
+                f"{score:g}/{sum(scores.values())} |"
+            )
+    return lines + [
+        "",
+        f"Salmon played {len(config['openings'])} openings with both colors against strength-limited "
+        f"Stockfish {config['stockfish']} at a nominal UCI Elo of {config['reference_elo']:,} "
+        f"and {config['sf_movetime_seconds'] * 1000:g} ms per move. The intervals resample opening "
+        "pairs. The Elo gap applies to this single match.",
+        "",
+        "[Protocol and uncertainty](docs/benchmarks/puct-12800/README.md) · "
+        "[Game scores](docs/benchmarks/puct-12800/results.json) · "
+        "[PGNs](docs/benchmarks/puct-12800/games.pgn)",
+    ]
 
 
 def main() -> None:
@@ -130,8 +171,13 @@ def main() -> None:
                 f"| {bk} | {b1[bk]['solve_rate']*100:.2f}% | {brr[bk]['solve_rate']*100:.2f}% | {b64[bk]['solve_rate']*100:.2f}% |"
             )
 
+    cloud_path = repo / "docs" / "benchmarks" / "puct-12800" / "results.json"
+    if cloud_path.is_file():
+        cloud_result = json.loads(cloud_path.read_text(encoding="utf-8"))
+        lines += ["", "## PUCT-12,800 cloud match", "", *cloud_match_section(cloud_result, include_sides=True)]
+
     out = repo / "BENCHMARKS.md"
-    out.write_text("\n".join(lines) + "\n")
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Updated {out} cleanly with {len(rows)} checkpoint(s).")
 
 

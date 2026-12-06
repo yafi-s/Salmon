@@ -5,8 +5,6 @@ All checkpoints are evaluated on locked, zero-leakage external benchmarks:
 - **Lichess Puzzles**: DeepMind's 10,000-puzzle suite (Elo 399–2867); full-sequence exact solve rate & MLE Elo.
 - **Stockfish 19 Matches**: Alternating-color games across balanced ECO openings against calibrated `UCI_Elo` Stockfish 19.
 
-**Separate cloud match (12,800 PUCT nodes):** 13 wins, 7 draws, 0 losses (82.5%) against a strength-limited Stockfish 19 at 50 ms/move. This is a +269 match-relative Elo result, not part of the calibrated ladder. [Protocol, all games, and uncertainty](docs/benchmarks/puct-12800/README.md).
-
 ## Checkpoint Scaling Table
 
 | Checkpoint | Params | Trained Pos | AV Top-1 | AV Top-3 | Mean WP Regret | Kendall tau | Value MAE | Puzzle Solve | Puzzle Elo | SF19 Elo (1-pass) | SF19 Elo (PUCT-64) |
@@ -37,3 +35,18 @@ All checkpoints are evaluated on locked, zero-leakage external benchmarks:
 | 1600-1999 | 91.06% | 92.08% | 97.67% |
 | 2000-2399 | 70.48% | 77.27% | 91.55% |
 | 2400-2799 | 34.86% | 52.08% | 66.67% |
+
+## PUCT-12,800 cloud match
+
+| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | Match-relative Elo (95% paired interval) |
+| ---: | ---: | ---: | ---: | ---: |
+| 12,800 | 20 | 13–7–0 | 16.5/20 (82.5%, 72.5%–92.5%) | +269 (+168 to +436) |
+
+| Salmon side | Wins | Draws | Losses | Score |
+| --- | ---: | ---: | ---: | ---: |
+| White | 8 | 2 | 0 | 9/10 |
+| Black | 5 | 5 | 0 | 7.5/10 |
+
+Salmon played 10 openings with both colors against strength-limited Stockfish 19 at a nominal UCI Elo of 3,190 and 50 ms per move. The intervals resample opening pairs. The Elo gap applies to this single match.
+
+[Protocol and uncertainty](docs/benchmarks/puct-12800/README.md) · [Game scores](docs/benchmarks/puct-12800/results.json) · [PGNs](docs/benchmarks/puct-12800/games.pgn)

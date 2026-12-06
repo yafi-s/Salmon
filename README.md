@@ -8,7 +8,7 @@ Trained across **117.1M position-steps** drawn from **134.4M unique deep Stockfi
 
 ## Headline Results (`v1.0-salmon`, 67.5M params)
 
-All benchmarks are strictly zero-leakage (118,663 evaluation FENs and all 10,000 DeepMind ChessBench puzzle IDs excluded from training):
+The held-out evaluations excluded 118,663 evaluation FENs and all 10,000 DeepMind ChessBench puzzle IDs from training.
 
 | Mode | Forward Passes | ChessBench AV Top-1 / Top-3 (10k) | Mean WP Regret / Value MAE (10k) | Lichess Puzzles Solve / Elo | Stockfish 19 Match Record | Calibrated SF19 Elo (95% CI) |
 | --- | ---: | ---: | ---: | ---: | --- | ---: |
@@ -16,11 +16,23 @@ All benchmarks are strictly zero-leakage (118,663 evaluation FENs and all 10,000
 | **1-Ply Top-6 Rerank (`rerank_top_k=6`)** | 2 (batched) | — | — | **90.95% / 2401** (2k) | 6W-11D-3L vs 2600; 0W-17D-3L vs 2900 | **2750** (2632–2868) |
 | **Batched PUCT-64 (`search_nodes=64`)** | 16 (batched) | — | — | **96.50% / 2596** (400) | 8W-8D-4L vs 2700; 1W-11D-8L vs 3000 | **2819** (2701–2937) |
 
-![Salmon Inference Scaling](assets/salmon_inference_compute_scaling.png)
+![Calibrated Stockfish 19 Elo with 95% intervals, alongside average centipawn loss for single pass, top-6 rerank, and PUCT-64](assets/salmon_inference_compute_scaling.png)
 
-![Salmon Puzzle Elo Bands](assets/salmon_puzzle_elo_bands.png)
+### PUCT-12,800 cloud match
 
-**Separate cloud match (12,800 PUCT nodes):** 13 wins, 7 draws, 0 losses (82.5%) against a strength-limited Stockfish 19 at 50 ms/move. This is a +269 match-relative Elo result, not part of the calibrated ladder. [Protocol, all games, and uncertainty](docs/benchmarks/puct-12800/README.md).
+| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | Match-relative Elo (95% paired interval) |
+| ---: | ---: | ---: | ---: | ---: |
+| 12,800 | 20 | 13–7–0 | 16.5/20 (82.5%, 72.5%–92.5%) | +269 (+168 to +436) |
+
+Salmon played 10 openings with both colors against strength-limited Stockfish 19 at a nominal UCI Elo of 3,190 and 50 ms per move. The intervals resample opening pairs. The Elo gap applies to this single match.
+
+![PUCT-12,800 won 8 of 10 games as White and 5 of 10 as Black, drawing the rest, for an 82.5% score](assets/salmon_puct_12800_match.png)
+
+[Protocol and uncertainty](docs/benchmarks/puct-12800/README.md) · [Game scores](docs/benchmarks/puct-12800/results.json) · [PGNs](docs/benchmarks/puct-12800/games.pgn)
+
+### Held-out puzzle results
+
+![Salmon exact puzzle solve rates by rating band, with separate sample sizes for single pass, top-6 rerank, and PUCT-64](assets/salmon_puzzle_elo_bands.png)
 
 ## Quickstart
 

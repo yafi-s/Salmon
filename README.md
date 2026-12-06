@@ -4,6 +4,8 @@
 
 Trained across **117.1M position-steps** drawn from **134.4M unique deep Stockfish MultiPV evaluations** (depth >= 18, median depth 26, p90 depth 57) and **4.0M disjoint 40-meganode Lichess tactical puzzles**, **Salmon v1.0** reaches **2519 calibrated Stockfish 19 Elo with a single forward pass (zero search)**, **2750 Stockfish 19 Elo with a single batched 1-ply top-6 value rerank (~1.5 ms on GPU, 24.9 ACPL vs SF19 2900)**, and **2819 Stockfish 19 Elo with 64-node batched PUCT search**.
 
+At 12,800 PUCT nodes, Salmon reaches **3,459 projected Elo (about 3,500)** on the [cloud match's scale](#puct-12800-cloud-match).
+
 ![Salmon Progression](assets/salmon_scaling_progression.png)
 
 ## Headline Results (`v1.0-salmon`, 67.5M params)
@@ -20,13 +22,13 @@ The held-out evaluations excluded 118,663 evaluation FENs and all 10,000 DeepMin
 
 ### PUCT-12,800 cloud match
 
-| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | Match-relative Elo (95% paired interval) |
-| ---: | ---: | ---: | ---: | ---: |
-| 12,800 | 20 | 13–7–0 | 16.5/20 (82.5%, 72.5%–92.5%) | +269 (+168 to +436) |
+| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | Match-relative Elo (95% paired interval) | Projected Elo (95% paired interval) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 12,800 | 20 | 13–7–0 | 16.5/20 (82.5%, 72.5%–92.5%) | +269 (+168 to +436) | **3,459** (3,358–3,626) |
 
-Salmon played 10 openings with both colors against strength-limited Stockfish 19 at a nominal UCI Elo of 3,190 and 50 ms per move. The intervals resample opening pairs. The Elo gap applies to this single match.
+Salmon played 10 openings with both colors against strength-limited Stockfish 19 at a nominal UCI Elo of 3,190 and 50 ms per move. The projection adds the measured Elo gap to the opponent's nominal setting. The intervals resample opening pairs and apply to this match's scale.
 
-![PUCT-12,800 won 8 of 10 games as White and 5 of 10 as Black, drawing the rest, for an 82.5% score](assets/salmon_puct_12800_match.png)
+![PUCT-12,800 scored 82.5% and reached 3,459 projected Elo on the scale of the cloud match](assets/salmon_puct_12800_match.png)
 
 [Protocol and uncertainty](docs/benchmarks/puct-12800/README.md) · [Game scores](docs/benchmarks/puct-12800/results.json) · [PGNs](docs/benchmarks/puct-12800/games.pgn)
 

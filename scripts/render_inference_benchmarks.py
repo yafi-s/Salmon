@@ -132,8 +132,10 @@ def render_cloud_match() -> None:
                   fontsize=16, weight="bold")
     for endpoint in (low, high):
         score_ax.text(endpoint, 0.015, f"{endpoint:.1%}", ha="center", color=MUTED, fontsize=10)
-    score_ax.text(score, -0.27, f"{summary['match_relative_elo']:+.0f} match-relative Elo",
-                  ha="center", color=INK, fontsize=11)
+    elo_gap = summary["match_relative_elo"]
+    projected_elo = config["reference_elo"] + elo_gap
+    score_ax.text(score, -0.27, f"{projected_elo:,.0f} projected Elo  •  {elo_gap:+.0f} relative",
+                  ha="center", color=INK, fontsize=10)
     figure.savefig(ROOT / "assets" / "salmon_puct_12800_match.png", facecolor="white")
     plt.close(figure)
 

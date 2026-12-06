@@ -34,12 +34,16 @@ def cloud_match_section(result: dict, *, include_sides: bool = False) -> list[st
     wins, draws, losses = (summary[key] for key in ("wins", "draws", "losses"))
     low, high = summary["paired_bootstrap_95pct_score"]
     elo_low, elo_high = summary["paired_bootstrap_95pct_relative_elo"]
+    opponent_elo = config["reference_elo"]
+    projected_elo = opponent_elo + summary["match_relative_elo"]
     lines = [
-        "| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | Match-relative Elo (95% paired interval) |",
-        "| ---: | ---: | ---: | ---: | ---: |",
+        "| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | "
+        "Match-relative Elo (95% paired interval) | Projected Elo (95% paired interval) |",
+        "| ---: | ---: | ---: | ---: | ---: | ---: |",
         f"| {config['nodes']:,} | {len(games)} | {wins}–{draws}–{losses} | "
         f"{wins + draws / 2:g}/{len(games)} ({summary['score']:.1%}, {low:.1%}–{high:.1%}) | "
-        f"{summary['match_relative_elo']:+.0f} ({elo_low:+.0f} to {elo_high:+.0f}) |",
+        f"{summary['match_relative_elo']:+.0f} ({elo_low:+.0f} to {elo_high:+.0f}) | "
+        f"**{projected_elo:,.0f}** ({opponent_elo + elo_low:,.0f}–{opponent_elo + elo_high:,.0f}) |",
     ]
     if include_sides:
         lines += [
@@ -57,9 +61,10 @@ def cloud_match_section(result: dict, *, include_sides: bool = False) -> list[st
     return lines + [
         "",
         f"Salmon played {len(config['openings'])} openings with both colors against strength-limited "
-        f"Stockfish {config['stockfish']} at a nominal UCI Elo of {config['reference_elo']:,} "
-        f"and {config['sf_movetime_seconds'] * 1000:g} ms per move. The intervals resample opening "
-        "pairs. The Elo gap applies to this single match.",
+        f"Stockfish {config['stockfish']} at a nominal UCI Elo of {opponent_elo:,} "
+        f"and {config['sf_movetime_seconds'] * 1000:g} ms per move. The projection adds the measured "
+        "Elo gap to the opponent's nominal setting. The intervals resample opening pairs and apply "
+        "to this match's scale.",
         "",
         "[Protocol and uncertainty](docs/benchmarks/puct-12800/README.md) · "
         "[Game scores](docs/benchmarks/puct-12800/results.json) · "

@@ -38,15 +38,15 @@ All checkpoints are evaluated on locked, zero-leakage external benchmarks:
 
 ## PUCT-12,800 cloud match
 
-| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | Match-relative Elo (95% paired interval) |
-| ---: | ---: | ---: | ---: | ---: |
-| 12,800 | 20 | 13–7–0 | 16.5/20 (82.5%, 72.5%–92.5%) | +269 (+168 to +436) |
+| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | Match-relative Elo (95% paired interval) | Projected Elo (95% paired interval) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 12,800 | 20 | 13–7–0 | 16.5/20 (82.5%, 72.5%–92.5%) | +269 (+168 to +436) | **3,459** (3,358–3,626) |
 
 | Salmon side | Wins | Draws | Losses | Score |
 | --- | ---: | ---: | ---: | ---: |
 | White | 8 | 2 | 0 | 9/10 |
 | Black | 5 | 5 | 0 | 7.5/10 |
 
-Salmon played 10 openings with both colors against strength-limited Stockfish 19 at a nominal UCI Elo of 3,190 and 50 ms per move. The intervals resample opening pairs. The Elo gap applies to this single match.
+Salmon played 10 openings with both colors against strength-limited Stockfish 19 at a nominal UCI Elo of 3,190 and 50 ms per move. The projection adds the measured Elo gap to the opponent's nominal setting. The intervals resample opening pairs and apply to this match's scale.
 
 [Protocol and uncertainty](docs/benchmarks/puct-12800/README.md) · [Game scores](docs/benchmarks/puct-12800/results.json) · [PGNs](docs/benchmarks/puct-12800/games.pgn)

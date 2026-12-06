@@ -5,6 +5,8 @@ All checkpoints are evaluated on locked, zero-leakage external benchmarks:
 - **Lichess Puzzles**: DeepMind's 10,000-puzzle suite (Elo 399–2867); full-sequence exact solve rate & MLE Elo.
 - **Stockfish 19 Matches**: Alternating-color games across balanced ECO openings against calibrated `UCI_Elo` Stockfish 19.
 
+**Separate cloud match (12,800 PUCT nodes):** 13 wins, 7 draws, 0 losses (82.5%) against a strength-limited Stockfish 19 at 50 ms/move. This is a +269 match-relative Elo result, not part of the calibrated ladder. [Protocol, all games, and uncertainty](docs/benchmarks/puct-12800/README.md).
+
 ## Checkpoint Scaling Table
 
 | Checkpoint | Params | Trained Pos | AV Top-1 | AV Top-3 | Mean WP Regret | Kendall tau | Value MAE | Puzzle Solve | Puzzle Elo | SF19 Elo (1-pass) | SF19 Elo (PUCT-64) |

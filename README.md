@@ -20,6 +20,8 @@ All benchmarks are strictly zero-leakage (118,663 evaluation FENs and all 10,000
 
 ![Salmon Puzzle Elo Bands](assets/salmon_puzzle_elo_bands.png)
 
+**Separate cloud match (12,800 PUCT nodes):** 13 wins, 7 draws, 0 losses (82.5%) against a strength-limited Stockfish 19 at 50 ms/move. This is a +269 match-relative Elo result, not part of the calibrated ladder. [Protocol, all games, and uncertainty](docs/benchmarks/puct-12800/README.md).
+
 ## Quickstart
 
 ```python

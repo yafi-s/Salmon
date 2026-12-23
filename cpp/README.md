@@ -1,6 +1,6 @@
-# Salmon C++20 UCI Engine (`salmon-uci`)
+# Salmon C++17 UCI Engine (`salmon-uci`)
 
-A lightweight, high-throughput C++20 UCI + batched PUCT engine for **Salmon v1.0** (`67.5M` Chessformer), engineered for single-GPU consumer cards such as the **NVIDIA RTX 3070 (8 GB)**.
+A lightweight, high-throughput C++17 UCI + batched PUCT engine for **Salmon v1.0** (`67.5M` Chessformer), engineered for single-GPU consumer cards such as the **NVIDIA RTX 3070 (8 GB)**.
 
 ### Key Features
 - **Zero Retraining Required**: Uses the exact trained `checkpoints/v1.0-salmon` weights exported via `scripts/export_onnx.py` (`max|win_prob diff| = 0.000000`, `max|policy_logits diff| = 0.000011` vs. PyTorch).
@@ -13,7 +13,7 @@ A lightweight, high-throughput C++20 UCI + batched PUCT engine for **Salmon v1.0
   - **64-bit Zobrist transposition cache** (zero FEN string allocation),
   - **Corrected First-Play Urgency (FPU)** + AlphaZero/Lc0 logarithmic `c_puct` + wave batching (`BatchSize=16..32` on GPU),
   - **WDL contempt** (`Contempt` UCI spin option using Salmon's 3-way WDL head),
-  - **Single-batch 1-Ply Top-K Rerank** (`Nodes=1`, `RerankTopK=6` → ~3 ms/move at 2750 SF19 Elo),
+  - **Single-batch 1-Ply Top-K Rerank** (`Nodes=1`, `RerankTopK=6` → ~3 ms/move),
   - Full UCI time management (`go wtime btime winc binc`, `go movetime`, `go nodes`, `stop`).
 
 ---
@@ -81,7 +81,7 @@ Copy-Item ..\ort_gpu\lib\*.dll build\Release\
 # TensorRT FP16 Execution Provider (first start caches ./trt_cache engine, ~3,500-5,500 nps):
 ./salmon-uci --onnx ../salmon_v1.onnx --trt-ep --nodes 1600 --batch-size 32
 
-# Ultrafast 1-Ply Top-6 Rerank (~3 ms/move, 2750 SF19 Elo):
+# Ultrafast 1-Ply Top-6 Rerank (~3 ms/move):
 ./salmon-uci --onnx ../salmon_v1.onnx --cuda --nodes 1 --rerank 6
 ```
 

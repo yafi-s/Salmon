@@ -35,15 +35,13 @@ def cloud_match_section(result: dict, *, include_sides: bool = False) -> list[st
     low, high = summary["paired_bootstrap_95pct_score"]
     elo_low, elo_high = summary["paired_bootstrap_95pct_relative_elo"]
     opponent_elo = config["reference_elo"]
-    projected_elo = opponent_elo + summary["match_relative_elo"]
     lines = [
         "| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | "
-        "Match-relative Elo (95% paired interval) | Projected Elo (95% paired interval) |",
-        "| ---: | ---: | ---: | ---: | ---: | ---: |",
+        "Elo gap to this opponent (95% paired interval) |",
+        "| ---: | ---: | ---: | ---: | ---: |",
         f"| {config['nodes']:,} | {len(games)} | {wins}–{draws}–{losses} | "
         f"{wins + draws / 2:g}/{len(games)} ({summary['score']:.1%}, {low:.1%}–{high:.1%}) | "
-        f"{summary['match_relative_elo']:+.0f} ({elo_low:+.0f} to {elo_high:+.0f}) | "
-        f"**{projected_elo:,.0f}** ({opponent_elo + elo_low:,.0f}–{opponent_elo + elo_high:,.0f}) |",
+        f"{summary['match_relative_elo']:+.0f} ({elo_low:+.0f} to {elo_high:+.0f}) |",
     ]
     if include_sides:
         lines += [
@@ -62,9 +60,9 @@ def cloud_match_section(result: dict, *, include_sides: bool = False) -> list[st
         "",
         f"Salmon played {len(config['openings'])} openings with both colors against strength-limited "
         f"Stockfish {config['stockfish']} at a nominal UCI Elo of {opponent_elo:,} "
-        f"and {config['sf_movetime_seconds'] * 1000:g} ms per move. The projection adds the measured "
-        "Elo gap to the opponent's nominal setting. The intervals resample opening pairs and apply "
-        "to this match's scale.",
+        f"and {config['sf_movetime_seconds'] * 1000:g} ms per move. Stockfish calibrates that setting at "
+        "120 s + 1 s, so the gap is relative to this opponent and is not a rating. The intervals "
+        "resample opening pairs.",
         "",
         "[Protocol and uncertainty](docs/benchmarks/puct-12800/README.md) · "
         "[Game scores](docs/benchmarks/puct-12800/results.json) · "
@@ -124,10 +122,10 @@ def main() -> None:
     lines = [
         "# Salmon Benchmark Progression",
         "",
-        "All checkpoints are evaluated on locked, zero-leakage external benchmarks:",
+        "All checkpoints are evaluated on locked external benchmarks. Training dropped every position whose four-field FEN appears in them:",
         "- **ChessBench AV**: Unseen Stockfish-16 action-value positions from DeepMind's ChessBench (`searchless_chess`).",
         "- **Lichess Puzzles**: DeepMind's 10,000-puzzle suite (Elo 399–2867); full-sequence exact solve rate & MLE Elo.",
-        "- **Stockfish 19 Matches**: Alternating-color games across balanced ECO openings against calibrated `UCI_Elo` Stockfish 19.",
+        "- **Stockfish 19 Matches**: Alternating-color games across balanced ECO openings against Stockfish 19 with `UCI_LimitStrength` at 50 ms per move. Elo columns use its nominal `UCI_Elo` numbers, which Stockfish calibrates at 120 s + 1 s, so they rank Salmon versions and are not ratings.",
         "",
         "## Checkpoint Scaling Table",
         "",
@@ -154,7 +152,7 @@ def main() -> None:
             "",
             "## Salmon v1.0 (67.5M) Inference-Time Compute Scaling",
             "",
-            "| Inference Mode | GPU Forward Passes | Puzzle Solve Rate | Puzzle Elo | Stockfish 19 Match Record | Joint MLE SF19 Elo (95% CI) | ACPL (SF19 d14) |",
+            "| Inference Mode | GPU Forward Passes | Puzzle Solve Rate | Puzzle Elo | Stockfish 19 Match Record | Elo on SF19 nominal scale (95% CI) | ACPL (SF19 d14) |",
             "| --- | ---: | ---: | ---: | --- | ---: | ---: |",
             f"| **Pure 1-Pass (`search_nodes=1`)** | 1 | {ev10['puzzles_1pass']['solve_rate']*100:.2f}% (10k) | **{ev10['puzzles_1pass']['puzzle_elo']:.0f}** | "
             f"7W-11D-2L vs 2400; 2W-8D-10L vs 2700 | **{l1['joint_mle_elo']:.0f}** ({l1['joint_mle_elo_ci95'][0]:.0f}–{l1['joint_mle_elo_ci95'][1]:.0f}) | 53.2 (vs 2700) |",

@@ -6,7 +6,7 @@ This document details the zero-retraining migration of **Salmon v1.0** (`67.5M` 
 
 ## 1. Motivation: Zero-Retraining Inference Acceleration
 
-Salmon `v1.0` reaches **2519 calibrated Stockfish 19 Elo** in a single forward pass, **2750 Elo** with a single batched 1-ply top-6 value rerank, and **2819 Elo** with 64-node PUCT search. However, in the Python reference engine (`salmon/engine.py`), per-node overhead is dominated by Python rather than GPU compute:
+Salmon `v1.0` reaches **2519** in a single forward pass, **2750** with a single batched 1-ply top-6 value rerank, and **2819** with 64-node PUCT search on Stockfish 19's nominal `UCI_Elo` scale at 50 ms per move ([what that scale does and does not mean](../README.md#games-against-strength-limited-stockfish-19)). However, in the Python reference engine (`salmon/engine.py`), per-node overhead is dominated by Python rather than GPU compute:
 - `python-chess` legal move generation, `Board.copy()`, and FEN string formatting bottleneck CPU throughput to ~400–600 nodes/sec even on an H100.
 - The Python engine rebuilds the search tree from scratch on every move and does not speak the standard **UCI protocol** required by chess GUIs (`BanksiaGUI`, `Arena`, `En Croissant`) or tournament runners (`cutechess-cli`).
 
@@ -44,8 +44,8 @@ Measured across 6 diverse positions (starting position, White/Black Kiwipete, en
 | **Move Generation** | `python-chess` (~20k moves/sec, heap objects per move) | Vendored MIT [`Disservin/chess-library`](https://github.com/Disservin/chess-library) bitboards (>50M moves/sec, stack `Movelist`) | Eliminates CPU bottleneck during tree traversal and expansion |
 | **Board & Move Encoding** | Python dict/loop + `numpy` tensor copies | Flat C++ O(1) `lookup[64][64][5]` table & bitboard `occ.pop()` direct buffer fill (`encoding.hpp`) | Zero intermediate allocations per leaf batch |
 | **Transposition Cache** | Python `dict` keyed by 4-field FEN string (max `8,192` entries) | `std::unordered_map<uint64_t, CachedEval>` keyed by native 64-bit Zobrist `board.hash()` (max `131,072` entries) | 16× larger cache, zero string formatting, faster transposition hits |
-| **Subtree Reuse** | Rebuilds PUCT tree from scratch every move | `advance_root_by_moves` carries explored subtree across consecutive game moves (`ReuseTree` UCI option) | ~1.5×–2.0× effective nodes in real games at zero extra GPU cost |
-| **WDL Contempt** | 3-way WDL head predicted but unused during PUCT | `Contempt` UCI spin option (`-30..+30`) computes `w + (0.5 - contempt) * d` directly from Salmon's WDL head | Prevents premature draw repetitions against weaker opponents or encourages solidity against stronger ones |
+| **Subtree Reuse** | Rebuilds PUCT tree from scratch every move | `advance_root_by_moves` carries explored subtree across consecutive game moves (`ReuseTree` UCI option) | Fewer new evaluations per move. Inherited visits count toward `Nodes`, so the budget is the tree size at the root, not new work |
+| **WDL Contempt** | 3-way WDL head predicted but unused during PUCT | `Contempt` UCI spin option (`-30..+30`) computes `w + (0.5 - contempt) * d` from the root side's point of view, on Salmon's WDL head and on rule draws | Prevents premature draw repetitions against weaker opponents or encourages solidity against stronger ones |
 | **GPU Inference Backends** | PyTorch eager/compiled Python dispatch | Dual compiled backends (`backend.hpp`): **ONNX Runtime C++** (CUDA EP / TensorRT FP16 EP / CPU) + **Native TensorRT C++** (`enqueueV3` with persistent device buffers) | Full GPU batch saturation (`BatchSize=16..32`), minimal host-to-device launch latency |
 | **Search & Protocol** | Synchronous Python API only (plus new `salmon/uci.py`) | Full asynchronous **UCI protocol** (`main.cpp`) with dedicated search thread, non-blocking `stop`, `wtime/btime/winc/binc/movestogo/movetime/nodes/infinite` clock management, live `info depth/nodes/nps/score cp/wdl/pv` | Plug-and-play in `cutechess-cli`, `BanksiaGUI`, `Arena`, `En Croissant`, and Lichess bots |
 | **1-Ply Top-K Rerank** | Supported via Python loop | Native C++ batched `run_single_or_rerank` (`Nodes=1, RerankTopK=6`) | ~3–5 ms/move at **2750 SF19 Elo** on RTX 3070 |
@@ -69,7 +69,8 @@ Strict end-to-end compilation and live differential testing caught five concrete
 Every layer of the migration was compiled and verified live against the real **67.5M `v1.0-salmon`** checkpoint:
 
 1. **Encoding & Move-Table Parity (`cpp/tests/test_cpp_parity.cpp`)**:
-   - Tested against a fixture dumped by Python `salmon/encoding.py` covering **309 real ChessBench + edge-case positions** (Kiwipete, White/Black castling, White/Black en passant, all Q/R/B/N promotions) and **8,971 legal moves**.
+   - Reproducible check, no weights needed: `scripts/make_parity_fixture.py` writes 3,535 positions (96,461 legal moves) and 60 searches with a hash in place of the network. `pytest` builds the C++ test and requires exact encodings, the same best move and the same value.
+   - Original check: tested against a fixture dumped by Python `salmon/encoding.py` covering **309 real ChessBench + edge-case positions** (Kiwipete, White/Black castling, White/Black en passant, all Q/R/B/N promotions) and **8,971 legal moves**.
    - Result: **100.000% bit-exact match** across every `squares[64]`, `meta_bits[5]`, `ep_plane[64]`, and canonical move index.
 2. **Search Unit Tests**:
    - Verified instant Mate-in-1 root shortcut (`h5f7`, `win_prob=1.0`), 1-ply top-6 value reranking, PUCT-64 expansion/backprop, and `advance_root_by_moves` subtree reuse.
@@ -82,7 +83,7 @@ Every layer of the migration was compiled and verified live against the real **6
 | Tactical Middlegame (Black) | `e2d2` (`+244 cp`) | `e2d2` (`+244 cp`) | `e2d2` | `e2d2` (`7` nodes) | **0 cp / exact** |
 | Pawn Endgame | `b4b5` (`+1166 cp`) | `b4b5` (`+1166 cp`) | `b4b5` | `b4b5` (`7` nodes) | **0 cp / exact** |
 
-4. **Live UCI Sparring vs. Stockfish 19**: Verified multi-ply UCI game loop with PUCT + `ReuseTree=true` against calibrated Stockfish 19 (`1. e4 e5 2. Nf3 Nc6 3. d4 d5`, clean UCI handshake, `info` telemetry, and shutdown).
+4. **Live UCI Sparring vs. Stockfish 19**: Verified multi-ply UCI game loop with PUCT + `ReuseTree=true` against strength-limited Stockfish 19 (`1. e4 e5 2. Nf3 Nc6 3. d4 d5`, clean UCI handshake, `info` telemetry, and shutdown).
 
 ---
 

@@ -31,3 +31,4 @@ cpp/build/
 cpp/salmon-uci
 cpp/test_cpp_parity
 
+/benchmarks/

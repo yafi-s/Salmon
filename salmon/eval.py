@@ -23,6 +23,14 @@ from .encoding import cp_mate_to_win_prob, decode_move, encode_move_uci, legal_m
 from .engine import SalmonEngine
 
 
+def wilson_interval(successes: int, n: int, z: float = 1.959964) -> Tuple[float, float]:
+    """95% Wilson score interval for a success rate."""
+    p = successes / n
+    center = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return round(center - half, 5), round(center + half, 5)
+
+
 def _estimate_puzzle_elo(ratings: List[int], solved: List[bool]) -> Tuple[float, float, float]:
     """Compute exact MLE puzzle Elo rating via logistic model P(solve) = 1 / (1 + 10^((r - E)/400))."""
     r_arr = np.asarray(ratings, dtype=np.float64)

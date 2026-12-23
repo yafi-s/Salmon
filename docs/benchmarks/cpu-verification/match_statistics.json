@@ -1,0 +1,156 @@
+{
+  "puct_12800_match": {
+    "wdl": [
+      13,
+      7,
+      0
+    ],
+    "score": 0.825,
+    "elo_gap": 269.4,
+    "pair_bootstrap_95": {
+      "score": [
+        0.725,
+        0.925
+      ],
+      "elo_gap": [
+        168.4,
+        436.4
+      ]
+    },
+    "pair_t_95": {
+      "score": [
+        0.7043,
+        0.9457
+      ],
+      "elo_gap": [
+        150.8,
+        496.4
+      ]
+    },
+    "opening_pairs_won_tied_lost": [
+      9,
+      1,
+      0
+    ],
+    "sign_test_p_two_sided": 0.00391,
+    "loss_rate_upper_95_one_sided": 0.1391,
+    "salmon_median_of_game_median_move_seconds": 20.79,
+    "stockfish_move_seconds": 0.05,
+    "wall_clock_ratio": 416
+  },
+  "ladders": {
+    "modes": {
+      "1-pass": {
+        "published_joint_elo": 2518.7,
+        "published_ci95": [
+          2400.6,
+          2636.8
+        ],
+        "rungs": [
+          {
+            "nominal_uci_elo": 2400,
+            "wdl": [
+              7,
+              11,
+              2
+            ],
+            "score": 0.625,
+            "implied_elo": 2488.7,
+            "elo_se": 52.9
+          },
+          {
+            "nominal_uci_elo": 2700,
+            "wdl": [
+              2,
+              8,
+              10
+            ],
+            "score": 0.3,
+            "implied_elo": 2552.8,
+            "elo_se": 62.9
+          }
+        ],
+        "implied_elo_gap_between_rungs": 64.1,
+        "gap_z": 0.78
+      },
+      "rerank-6": {
+        "published_joint_elo": 2750.0,
+        "published_ci95": [
+          2632.1,
+          2867.9
+        ],
+        "rungs": [
+          {
+            "nominal_uci_elo": 2600,
+            "wdl": [
+              6,
+              11,
+              3
+            ],
+            "score": 0.575,
+            "implied_elo": 2652.5,
+            "elo_se": 53.3
+          },
+          {
+            "nominal_uci_elo": 2900,
+            "wdl": [
+              0,
+              17,
+              3
+            ],
+            "score": 0.425,
+            "implied_elo": 2847.5,
+            "elo_se": 29.1
+          }
+        ],
+        "implied_elo_gap_between_rungs": 195.0,
+        "gap_z": 3.21
+      },
+      "PUCT-64": {
+        "published_joint_elo": 2818.7,
+        "published_ci95": [
+          2700.6,
+          2936.8
+        ],
+        "rungs": [
+          {
+            "nominal_uci_elo": 2700,
+            "wdl": [
+              8,
+              8,
+              4
+            ],
+            "score": 0.6,
+            "implied_elo": 2770.4,
+            "elo_se": 62.1
+          },
+          {
+            "nominal_uci_elo": 3000,
+            "wdl": [
+              1,
+              11,
+              8
+            ],
+            "score": 0.325,
+            "implied_elo": 2873.0,
+            "elo_se": 52.0
+          }
+        ],
+        "implied_elo_gap_between_rungs": 102.6,
+        "gap_z": 1.27
+      }
+    },
+    "pooled_gap": 136.4,
+    "pooled_gap_z": 3.26,
+    "common_opponent_2700": {
+      "1-pass_score": 0.3,
+      "PUCT-64_score": 0.6,
+      "score_gain": 0.3,
+      "score_gain_95": [
+        0.075,
+        0.525
+      ],
+      "elo_gain": 217.6
+    }
+  }
+}

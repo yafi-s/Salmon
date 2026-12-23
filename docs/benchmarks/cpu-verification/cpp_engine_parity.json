@@ -1,0 +1,683 @@
+{
+  "1-pass": {
+    "same_move": 20,
+    "positions": 20,
+    "max_abs_cp_diff": 0,
+    "rows": [
+      {
+        "fen": "8/1R6/2k5/3r4/8/8/5K2/8 b - - 1 13",
+        "cpp": [
+          "c6b7",
+          1169
+        ],
+        "python": [
+          "c6b7",
+          1169
+        ]
+      },
+      {
+        "fen": "8/5k2/3n2Np/8/8/4N2P/7K/8 b - - 3 15",
+        "cpp": [
+          "f7g6",
+          0
+        ],
+        "python": [
+          "f7g6",
+          0
+        ]
+      },
+      {
+        "fen": "1R5r/4k3/8/2r5/8/8/7R/3K4 b - - 12 7",
+        "cpp": [
+          "h8h2",
+          1036
+        ],
+        "python": [
+          "h8h2",
+          1036
+        ]
+      },
+      {
+        "fen": "8/1R6/2k5/3r4/8/8/8/4K3 w - - 0 13",
+        "cpp": [
+          "b7b1",
+          0
+        ],
+        "python": [
+          "b7b1",
+          0
+        ]
+      },
+      {
+        "fen": "rnbqk1nr/ppp3p1/8/2b1pp1p/8/6QN/PPPP1KPP/R1B2B1R w kq - 0 13",
+        "cpp": [
+          "f2e1",
+          -480
+        ],
+        "python": [
+          "f2e1",
+          -480
+        ]
+      },
+      {
+        "fen": "r3k1nr/p2pqpb1/bn2p1p1/2pP4/1pN1P3/2N2Q1p/PPPBBPPP/3RK2R w Kkq - 2 3",
+        "cpp": [
+          "c4b6",
+          -31
+        ],
+        "python": [
+          "c4b6",
+          -31
+        ]
+      },
+      {
+        "fen": "R2n3k/8/8/8/Q6p/7P/3bb1K1/8 b - - 7 17",
+        "cpp": [
+          "h8g7",
+          -1375
+        ],
+        "python": [
+          "h8g7",
+          -1375
+        ]
+      },
+      {
+        "fen": "1R5k/8/4n3/7p/8/Q3b2P/4b3/7K b - - 4 12",
+        "cpp": [
+          "h8g7",
+          -1388
+        ],
+        "python": [
+          "h8g7",
+          -1388
+        ]
+      },
+      {
+        "fen": "rnb1k1nr/ppp5/1bq5/4pppp/8/8/PPPP2PP/R1B1KBNR w kq - 0 17",
+        "cpp": [
+          "e1d1",
+          -1103
+        ],
+        "python": [
+          "e1d1",
+          -1103
+        ]
+      },
+      {
+        "fen": "3Rr3/1r3k2/8/8/2K5/8/8/8 w - - 6 18",
+        "cpp": [
+          "d8d6",
+          -569
+        ],
+        "python": [
+          "d8d6",
+          -569
+        ]
+      },
+      {
+        "fen": "8/5k2/2R5/8/7R/8/3r4/4K3 b - - 0 6",
+        "cpp": [
+          "d2a2",
+          -1183
+        ],
+        "python": [
+          "d2a2",
+          -1183
+        ]
+      },
+      {
+        "fen": "2r1kr2/p1pp1N2/bn2P1p1/1N6/P4B2/1p4qP/1bP2P1P/R2BKn1R w KQ - 0 11",
+        "cpp": [
+          "h2g3",
+          -134
+        ],
+        "python": [
+          "h2g3",
+          -134
+        ]
+      },
+      {
+        "fen": "1R1n3k/8/8/Q7/7p/4b2P/4b3/7K w - - 0 14",
+        "cpp": [
+          "a5d8",
+          1404
+        ],
+        "python": [
+          "a5d8",
+          1404
+        ]
+      },
+      {
+        "fen": "3k4/8/8/7K/8/4r3/8/r7 w - - 22 18",
+        "cpp": [
+          "h5g4",
+          -1404
+        ],
+        "python": [
+          "h5g4",
+          -1404
+        ]
+      },
+      {
+        "fen": "1R6/1r6/3k4/8/8/7R/8/4K3 b - - 6 7",
+        "cpp": [
+          "b7b8",
+          0
+        ],
+        "python": [
+          "b7b8",
+          0
+        ]
+      },
+      {
+        "fen": "4nbnr/1rpkp2p/5QB1/P2pPb2/7N/1P4P1/1BqPKP1P/RN5R b - - 3 22",
+        "cpp": [
+          "c2e4",
+          706
+        ],
+        "python": [
+          "c2e4",
+          706
+        ]
+      },
+      {
+        "fen": "3Q4/8/8/8/k2P4/4p3/8/2K5 w - - 6 8",
+        "cpp": [
+          "d8e8",
+          1394
+        ],
+        "python": [
+          "d8e8",
+          1394
+        ]
+      },
+      {
+        "fen": "8/4k3/6K1/8/8/8/5r2/r7 b - - 15 14",
+        "cpp": [
+          "a1g1",
+          1412
+        ],
+        "python": [
+          "a1g1",
+          1412
+        ]
+      },
+      {
+        "fen": "B3k3/1r4R1/8/7p/3n3P/N5K1/8/b3N3 b - - 9 13",
+        "cpp": [
+          "b7g7",
+          279
+        ],
+        "python": [
+          "b7g7",
+          279
+        ]
+      },
+      {
+        "fen": "r2qkbn1/2p1p1p1/1p3nr1/5Q1p/p2pP1P1/1bNB1N2/PPPP1P1P/R1B3KR b q - 4 15",
+        "cpp": [
+          "g6g4",
+          -108
+        ],
+        "python": [
+          "g6g4",
+          -108
+        ]
+      }
+    ]
+  },
+  "rerank-6": {
+    "same_move": 20,
+    "positions": 20,
+    "max_abs_cp_diff": 0,
+    "rows": [
+      {
+        "fen": "8/1R6/2k5/3r4/8/8/5K2/8 b - - 1 13",
+        "cpp": [
+          "c6b7",
+          1311
+        ],
+        "python": [
+          "c6b7",
+          1311
+        ]
+      },
+      {
+        "fen": "8/5k2/3n2Np/8/8/4N2P/7K/8 b - - 3 15",
+        "cpp": [
+          "f7g6",
+          0
+        ],
+        "python": [
+          "f7g6",
+          0
+        ]
+      },
+      {
+        "fen": "1R5r/4k3/8/2r5/8/8/7R/3K4 b - - 12 7",
+        "cpp": [
+          "h8h2",
+          1339
+        ],
+        "python": [
+          "h8h2",
+          1339
+        ]
+      },
+      {
+        "fen": "8/1R6/2k5/3r4/8/8/8/4K3 w - - 0 13",
+        "cpp": [
+          "b7b1",
+          0
+        ],
+        "python": [
+          "b7b1",
+          0
+        ]
+      },
+      {
+        "fen": "rnbqk1nr/ppp3p1/8/2b1pp1p/8/6QN/PPPP1KPP/R1B2B1R w kq - 0 13",
+        "cpp": [
+          "f2e1",
+          -545
+        ],
+        "python": [
+          "f2e1",
+          -545
+        ]
+      },
+      {
+        "fen": "r3k1nr/p2pqpb1/bn2p1p1/2pP4/1pN1P3/2N2Q1p/PPPBBPPP/3RK2R w Kkq - 2 3",
+        "cpp": [
+          "c4b6",
+          -70
+        ],
+        "python": [
+          "c4b6",
+          -70
+        ]
+      },
+      {
+        "fen": "R2n3k/8/8/8/Q6p/7P/3bb1K1/8 b - - 7 17",
+        "cpp": [
+          "h8g7",
+          -1392
+        ],
+        "python": [
+          "h8g7",
+          -1392
+        ]
+      },
+      {
+        "fen": "1R5k/8/4n3/7p/8/Q3b2P/4b3/7K b - - 4 12",
+        "cpp": [
+          "h8g7",
+          -1403
+        ],
+        "python": [
+          "h8g7",
+          -1403
+        ]
+      },
+      {
+        "fen": "rnb1k1nr/ppp5/1bq5/4pppp/8/8/PPPP2PP/R1B1KBNR w kq - 0 17",
+        "cpp": [
+          "e1d1",
+          -1164
+        ],
+        "python": [
+          "e1d1",
+          -1164
+        ]
+      },
+      {
+        "fen": "3Rr3/1r3k2/8/8/2K5/8/8/8 w - - 6 18",
+        "cpp": [
+          "d8d6",
+          -669
+        ],
+        "python": [
+          "d8d6",
+          -669
+        ]
+      },
+      {
+        "fen": "8/5k2/2R5/8/7R/8/3r4/4K3 b - - 0 6",
+        "cpp": [
+          "d2a2",
+          -1273
+        ],
+        "python": [
+          "d2a2",
+          -1273
+        ]
+      },
+      {
+        "fen": "2r1kr2/p1pp1N2/bn2P1p1/1N6/P4B2/1p4qP/1bP2P1P/R2BKn1R w KQ - 0 11",
+        "cpp": [
+          "h2g3",
+          -294
+        ],
+        "python": [
+          "h2g3",
+          -294
+        ]
+      },
+      {
+        "fen": "1R1n3k/8/8/Q7/7p/4b2P/4b3/7K w - - 0 14",
+        "cpp": [
+          "a5d8",
+          1403
+        ],
+        "python": [
+          "a5d8",
+          1403
+        ]
+      },
+      {
+        "fen": "3k4/8/8/7K/8/4r3/8/r7 w - - 22 18",
+        "cpp": [
+          "h5g4",
+          -1403
+        ],
+        "python": [
+          "h5g4",
+          -1403
+        ]
+      },
+      {
+        "fen": "1R6/1r6/3k4/8/8/7R/8/4K3 b - - 6 7",
+        "cpp": [
+          "b7b8",
+          0
+        ],
+        "python": [
+          "b7b8",
+          0
+        ]
+      },
+      {
+        "fen": "4nbnr/1rpkp2p/5QB1/P2pPb2/7N/1P4P1/1BqPKP1P/RN5R b - - 3 22",
+        "cpp": [
+          "c2e4",
+          819
+        ],
+        "python": [
+          "c2e4",
+          819
+        ]
+      },
+      {
+        "fen": "3Q4/8/8/8/k2P4/4p3/8/2K5 w - - 6 8",
+        "cpp": [
+          "d8e8",
+          1397
+        ],
+        "python": [
+          "d8e8",
+          1397
+        ]
+      },
+      {
+        "fen": "8/4k3/6K1/8/8/8/5r2/r7 b - - 15 14",
+        "cpp": [
+          "a1g1",
+          1414
+        ],
+        "python": [
+          "a1g1",
+          1414
+        ]
+      },
+      {
+        "fen": "B3k3/1r4R1/8/7p/3n3P/N5K1/8/b3N3 b - - 9 13",
+        "cpp": [
+          "b7g7",
+          298
+        ],
+        "python": [
+          "b7g7",
+          298
+        ]
+      },
+      {
+        "fen": "r2qkbn1/2p1p1p1/1p3nr1/5Q1p/p2pP1P1/1bNB1N2/PPPP1P1P/R1B3KR b q - 4 15",
+        "cpp": [
+          "g6g4",
+          -61
+        ],
+        "python": [
+          "g6g4",
+          -61
+        ]
+      }
+    ]
+  },
+  "PUCT-64": {
+    "same_move": 20,
+    "positions": 20,
+    "max_abs_cp_diff": 0,
+    "rows": [
+      {
+        "fen": "8/1R6/2k5/3r4/8/8/5K2/8 b - - 1 13",
+        "cpp": [
+          "c6b7",
+          1341
+        ],
+        "python": [
+          "c6b7",
+          1341
+        ]
+      },
+      {
+        "fen": "8/5k2/3n2Np/8/8/4N2P/7K/8 b - - 3 15",
+        "cpp": [
+          "f7g6",
+          1
+        ],
+        "python": [
+          "f7g6",
+          1
+        ]
+      },
+      {
+        "fen": "1R5r/4k3/8/2r5/8/8/7R/3K4 b - - 12 7",
+        "cpp": [
+          "h8h2",
+          1368
+        ],
+        "python": [
+          "h8h2",
+          1368
+        ]
+      },
+      {
+        "fen": "8/1R6/2k5/3r4/8/8/8/4K3 w - - 0 13",
+        "cpp": [
+          "b7b1",
+          0
+        ],
+        "python": [
+          "b7b1",
+          0
+        ]
+      },
+      {
+        "fen": "rnbqk1nr/ppp3p1/8/2b1pp1p/8/6QN/PPPP1KPP/R1B2B1R w kq - 0 13",
+        "cpp": [
+          "f2e1",
+          -527
+        ],
+        "python": [
+          "f2e1",
+          -527
+        ]
+      },
+      {
+        "fen": "r3k1nr/p2pqpb1/bn2p1p1/2pP4/1pN1P3/2N2Q1p/PPPBBPPP/3RK2R w Kkq - 2 3",
+        "cpp": [
+          "c4b6",
+          -98
+        ],
+        "python": [
+          "c4b6",
+          -98
+        ]
+      },
+      {
+        "fen": "R2n3k/8/8/8/Q6p/7P/3bb1K1/8 b - - 7 17",
+        "cpp": [
+          "d2g5",
+          -1387
+        ],
+        "python": [
+          "d2g5",
+          -1387
+        ]
+      },
+      {
+        "fen": "1R5k/8/4n3/7p/8/Q3b2P/4b3/7K b - - 4 12",
+        "cpp": [
+          "h8g7",
+          -1405
+        ],
+        "python": [
+          "h8g7",
+          -1405
+        ]
+      },
+      {
+        "fen": "rnb1k1nr/ppp5/1bq5/4pppp/8/8/PPPP2PP/R1B1KBNR w kq - 0 17",
+        "cpp": [
+          "e1d1",
+          -1150
+        ],
+        "python": [
+          "e1d1",
+          -1150
+        ]
+      },
+      {
+        "fen": "3Rr3/1r3k2/8/8/2K5/8/8/8 w - - 6 18",
+        "cpp": [
+          "d8d6",
+          -694
+        ],
+        "python": [
+          "d8d6",
+          -694
+        ]
+      },
+      {
+        "fen": "8/5k2/2R5/8/7R/8/3r4/4K3 b - - 0 6",
+        "cpp": [
+          "d2b2",
+          -1352
+        ],
+        "python": [
+          "d2b2",
+          -1352
+        ]
+      },
+      {
+        "fen": "2r1kr2/p1pp1N2/bn2P1p1/1N6/P4B2/1p4qP/1bP2P1P/R2BKn1R w KQ - 0 11",
+        "cpp": [
+          "h2g3",
+          -195
+        ],
+        "python": [
+          "h2g3",
+          -195
+        ]
+      },
+      {
+        "fen": "1R1n3k/8/8/Q7/7p/4b2P/4b3/7K w - - 0 14",
+        "cpp": [
+          "a5d8",
+          1404
+        ],
+        "python": [
+          "a5d8",
+          1404
+        ]
+      },
+      {
+        "fen": "3k4/8/8/7K/8/4r3/8/r7 w - - 22 18",
+        "cpp": [
+          "h5g4",
+          -1406
+        ],
+        "python": [
+          "h5g4",
+          -1406
+        ]
+      },
+      {
+        "fen": "1R6/1r6/3k4/8/8/7R/8/4K3 b - - 6 7",
+        "cpp": [
+          "b7b8",
+          0
+        ],
+        "python": [
+          "b7b8",
+          0
+        ]
+      },
+      {
+        "fen": "4nbnr/1rpkp2p/5QB1/P2pPb2/7N/1P4P1/1BqPKP1P/RN5R b - - 3 22",
+        "cpp": [
+          "c2e4",
+          753
+        ],
+        "python": [
+          "c2e4",
+          753
+        ]
+      },
+      {
+        "fen": "3Q4/8/8/8/k2P4/4p3/8/2K5 w - - 6 8",
+        "cpp": [
+          "d8e8",
+          1398
+        ],
+        "python": [
+          "d8e8",
+          1398
+        ]
+      },
+      {
+        "fen": "8/4k3/6K1/8/8/8/5r2/r7 b - - 15 14",
+        "cpp": [
+          "a1g1",
+          1859
+        ],
+        "python": [
+          "a1g1",
+          1859
+        ]
+      },
+      {
+        "fen": "B3k3/1r4R1/8/7p/3n3P/N5K1/8/b3N3 b - - 9 13",
+        "cpp": [
+          "b7g7",
+          361
+        ],
+        "python": [
+          "b7g7",
+          361
+        ]
+      },
+      {
+        "fen": "r2qkbn1/2p1p1p1/1p3nr1/5Q1p/p2pP1P1/1bNB1N2/PPPP1P1P/R1B3KR b q - 4 15",
+        "cpp": [
+          "g6g4",
+          -282
+        ],
+        "python": [
+          "g6g4",
+          -282
+        ]
+      }
+    ]
+  }
+}

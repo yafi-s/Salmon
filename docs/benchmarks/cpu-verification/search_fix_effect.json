@@ -1,0 +1,44 @@
+{
+  "note": "Same puzzles solved with the Python engine before (ad30e80) and after the search and encoding fixes. FP32 on a CPU. Single pass ran in PyTorch; rerank and PUCT ran the exported ONNX model in ONNX Runtime. Search and evaluation code came from each revision unchanged.",
+  "runs": {
+    "single_pass_10000": {
+      "puzzles": 10000,
+      "solved_before": 9005,
+      "solved_after": 9008,
+      "newly_solved": [
+        1504,
+        2867,
+        3109,
+        4041
+      ],
+      "newly_missed": [
+        426
+      ],
+      "puzzle_elo_before": 2300.2,
+      "puzzle_elo_after": 2301.2
+    },
+    "rerank6_2000": {
+      "puzzles": 2000,
+      "solved_before": 1816,
+      "solved_after": 1815,
+      "newly_solved": [
+        1305
+      ],
+      "newly_missed": [
+        237,
+        1666
+      ],
+      "puzzle_elo_before": 2395.1,
+      "puzzle_elo_after": 2393.2
+    },
+    "puct64_400": {
+      "puzzles": 400,
+      "solved_before": 387,
+      "solved_after": 387,
+      "newly_solved": [],
+      "newly_missed": [],
+      "puzzle_elo_before": 2614.0,
+      "puzzle_elo_after": 2614.0
+    }
+  }
+}

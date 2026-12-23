@@ -1,0 +1,126 @@
+{
+  "ok": true,
+  "seconds": 1595.7,
+  "machine": {
+    "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+    "threads": 3,
+    "torch": "2.8.0+cu128"
+  },
+  "cpp_parity": "exact on 3,535 positions / 96,461 legal moves; same PUCT move and value on 60 positions",
+  "checks": [
+    {
+      "metric": "top1_acc",
+      "value": 0.5974,
+      "expected": 0.5986,
+      "tolerance": 0.003,
+      "source": "published GPU run, same positions",
+      "n": 10000,
+      "wilson_95": [
+        0.58775,
+        0.60697
+      ],
+      "ok": true
+    },
+    {
+      "metric": "top3_acc",
+      "value": 0.8501,
+      "expected": 0.8508,
+      "tolerance": 0.003,
+      "source": "published GPU run, same positions",
+      "n": 10000,
+      "wilson_95": [
+        0.84297,
+        0.85696
+      ],
+      "ok": true
+    },
+    {
+      "metric": "mean_wp_regret",
+      "value": 0.01154,
+      "expected": 0.01147,
+      "tolerance": 0.0003,
+      "source": "published GPU run, same positions",
+      "ok": true
+    },
+    {
+      "metric": "value_mae",
+      "value": 0.03655,
+      "expected": 0.0365,
+      "tolerance": 0.0005,
+      "source": "published GPU run, same positions",
+      "ok": true
+    },
+    {
+      "metric": "solve_rate",
+      "value": 0.9008,
+      "expected": 0.9003,
+      "tolerance": 0.003,
+      "source": "published GPU run, same puzzles",
+      "n": 10000,
+      "wilson_95": [
+        0.89479,
+        0.90651
+      ],
+      "ok": true
+    }
+  ],
+  "chessbench_av": {
+    "n_positions": 10000,
+    "top1_acc": 0.5974,
+    "top3_acc": 0.8501,
+    "mean_wp_regret": 0.01154,
+    "median_wp_regret": 0.0,
+    "blunder_rate_010": 0.0214,
+    "blunder_rate_020": 0.0058,
+    "kendall_tau": 0.59488,
+    "kendall_tau_q": 0.50935,
+    "value_mae": 0.03655,
+    "illegal_prob_mass": 0.01783,
+    "elapsed_sec": 530.62
+  },
+  "puzzles_1pass": {
+    "n_puzzles": 10000,
+    "search_nodes": 1,
+    "solve_rate": 0.9008,
+    "puzzle_elo": 2301.2,
+    "puzzle_elo_ci95": [
+      2285.8,
+      2316.7
+    ],
+    "by_band": {
+      "0-399": {
+        "n": 1,
+        "solve_rate": 1.0
+      },
+      "400-799": {
+        "n": 850,
+        "solve_rate": 1.0
+      },
+      "800-1199": {
+        "n": 2886,
+        "solve_rate": 0.9917
+      },
+      "1200-1599": {
+        "n": 2485,
+        "solve_rate": 0.9686
+      },
+      "1600-1999": {
+        "n": 1923,
+        "solve_rate": 0.9106
+      },
+      "2000-2399": {
+        "n": 1372,
+        "solve_rate": 0.707
+      },
+      "2400-2799": {
+        "n": 479,
+        "solve_rate": 0.3486
+      },
+      "2800-3199": {
+        "n": 4,
+        "solve_rate": 0.0
+      }
+    },
+    "elapsed_sec": 1053.22
+  }
+}

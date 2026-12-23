@@ -143,6 +143,10 @@ def encode_board_compact(board: chess.Board) -> Tuple[np.ndarray, int, int]:
             bit 3: them queenside castling
             bit 4: original side-to-move was black
         ep_sq: uint8 in 0..63 (canonical en-passant square) or 255 if none
+
+    The square is set only when an en-passant capture is legal, which is how the training FENs,
+    `board.fen()` and the C++ engine write it. `board.ep_square` alone is set after every double
+    pawn push, a feature value the network never saw in training.
     """
     turn = board.turn
     is_black = turn == chess.BLACK
@@ -167,7 +171,7 @@ def encode_board_compact(board: chess.Board) -> Tuple[np.ndarray, int, int]:
     if is_black:
         meta |= 16
 
-    if board.ep_square is not None:
+    if board.ep_square is not None and board.has_legal_en_passant():
         ep_sq = int(board.ep_square ^ 56 if is_black else board.ep_square)
     else:
         ep_sq = 255
@@ -189,7 +193,8 @@ _FEN_PIECE_B = {
 def encode_fen_fast(fen: str) -> Tuple[np.ndarray, int, int, bool]:
     """Fast pure-Python FEN -> (squares_uint8[64], meta_uint8, ep_sq_uint8, is_black).
 
-    Matches encode_board_compact(chess.Board(fen)) bit-for-bit.
+    Matches encode_board_compact(chess.Board(fen)) bit-for-bit when the FEN's en-passant field is
+    normalized (set only if a capture is legal), as in the Lichess training data and `board.fen()`.
     """
     parts = fen.split()
     placement = parts[0]

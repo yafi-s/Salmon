@@ -23,7 +23,7 @@ struct SearchConfig {
     float c_puct = 1.75f;
     float c_puct_base = 19652.0f;
     float fpu_reduction = 0.20f;
-    float contempt = 0.0f;       // Value adjustment on draws: draw_score = 0.5 - contempt (in [-0.3, 0.3])
+    float contempt = 0.0f;       // A draw scores 0.5 - contempt for the side to move at the root (in [-0.3, 0.3])
     bool reuse_tree = true;
     size_t max_cache_entries = 131072;
 };
@@ -146,7 +146,8 @@ class PUCTSearcher {
         }
 
         // Mode B: Batched GPU PUCT Tree Search
-        if (!cfg.reuse_tree || !root_ || root_hash_ != root_board.hash()) {
+        // A reused node that was scored as a draw inside the previous tree has no children to choose from.
+        if (!cfg.reuse_tree || !root_ || root_hash_ != root_board.hash() || root_->has_terminal) {
             root_ = std::make_unique<PUCTNode>();
             root_->prior = 1.0f;
             root_hash_ = root_board.hash();
@@ -279,19 +280,28 @@ class PUCTSearcher {
         std::vector<PUCTNode*> path;
     };
 
-    float adjust_value_with_contempt(float wp, const float wdl[3], float contempt) const {
+    // Draw score from the leaf's side to move. Contempt belongs to the root side, so its sign flips
+    // on every other ply (path[0] is the root).
+    static float draw_score(const std::vector<PUCTNode*>& path, float contempt) {
+        const bool root_side_to_move = (path.size() % 2) == 1;
+        return root_side_to_move ? 0.5f - contempt : 0.5f + contempt;
+    }
+
+    static float adjust_value_with_contempt(
+        float wp, const float wdl[3], const std::vector<PUCTNode*>& path, float contempt
+    ) {
         if (std::abs(contempt) < 1e-5f) return wp;
-        float adj = wdl[0] + (0.5f - contempt) * wdl[1];
+        float adj = wdl[0] + draw_score(path, contempt) * wdl[1];
         return std::clamp(adj, 0.0f, 1.0f);
     }
 
-    static bool check_terminal(const chess::Board& b, float& out_val_stm) {
+    static bool check_terminal(const chess::Board& b, float& out_val_stm, float draw_val = 0.5f) {
         auto [reason, gres] = b.isGameOver();
         if (gres == chess::GameResult::NONE) return false;
         if (reason == chess::GameResultReason::CHECKMATE) {
             out_val_stm = 0.0f;  // Side to move is checkmated
         } else {
-            out_val_stm = 0.5f;  // Stalemate, repetition, 50-move, insufficient material
+            out_val_stm = draw_val;  // Stalemate, repetition, 50-move, insufficient material
         }
         return true;
     }
@@ -410,7 +420,9 @@ class PUCTSearcher {
         for (size_t i = 0; i < leaves.size(); ++i) {
             auto& leaf = leaves[i];
             float tv = 0.5f;
-            if (check_terminal(leaf.board, tv)) {
+            // The root has legal moves, so it is always searched: the game may continue past an
+            // unclaimed draw, and UCI still needs a legal bestmove.
+            if (leaf.node != root_.get() && check_terminal(leaf.board, tv, draw_score(leaf.path, cfg.contempt))) {
                 leaf.node->has_terminal = true;
                 leaf.node->terminal_value = tv;
                 leaf.node->expanded = true;
@@ -435,7 +447,7 @@ class PUCTSearcher {
                     leaf.node->wdl[2] = ce.wdl[2];
                     leaf.node->expanded = true;
                 }
-                backprop(leaf.path, adjust_value_with_contempt(ce.win_prob, ce.wdl, cfg.contempt));
+                backprop(leaf.path, adjust_value_with_contempt(ce.win_prob, ce.wdl, leaf.path, cfg.contempt));
             } else {
                 to_eval.push_back(i);
                 to_eval_hashes.push_back(h);
@@ -511,7 +523,7 @@ class PUCTSearcher {
             if (cache_.size() < cfg.max_cache_entries) {
                 cache_.emplace(to_eval_hashes[b], std::move(ce));
             }
-            backprop(leaf.path, adjust_value_with_contempt(wp, wdl, cfg.contempt));
+            backprop(leaf.path, adjust_value_with_contempt(wp, wdl, leaf.path, cfg.contempt));
         }
     }
 

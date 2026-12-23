@@ -70,6 +70,9 @@ class SalmonUCI:
                 self.board.push_uci(uci)
 
     def _handle_go(self, tokens: list[str]) -> None:
+        if not any(self.board.legal_moves):
+            print("bestmove 0000", flush=True)
+            return
         eng = self._ensure_loaded()
         nodes = self.nodes
         rerank = self.rerank_top_k

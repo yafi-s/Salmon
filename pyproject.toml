@@ -16,7 +16,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+eval = ["scipy>=1.10"]
+dev = [
+    "salmon-chess[eval,train]",
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
 train = [
+    "scipy>=1.10",
     "pyarrow>=15.0",
     "zstandard>=0.22",
     "tqdm>=4.66",
@@ -26,3 +33,13 @@ train = [
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["salmon*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E9", "F"]
+ignore = ["F401"]  # existing unused imports

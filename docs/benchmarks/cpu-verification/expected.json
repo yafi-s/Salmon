@@ -1,0 +1,4 @@
+{
+  "puzzle_solve_rate_first400": 0.925,
+  "measured_with": "scripts/verify_claims.py --full, FP32 on a CPU"
+}

@@ -12,7 +12,7 @@
 namespace {
 
 void print_usage(const char* prog) {
-    std::cerr << "Salmon v1.0 C++20 UCI Chess Engine\n"
+    std::cerr << "Salmon v1.0 C++17 UCI Chess Engine\n"
               << "Usage: " << prog << " [options]\n"
               << "  --onnx <path>       Path to exported salmon_v1.onnx (ONNX Runtime backend)\n"
               << "  --trt <path>        Path to serialized TensorRT .engine file\n"

@@ -60,13 +60,14 @@ Building strong models requires auditing surprising metrics instead of rationali
 ```bash
 git clone https://github.com/yafi-s/Salmon.git
 cd Salmon
-pip install -e ".[train]"
-python tests/test_salmon.py
+pip install -e ".[dev]"
+pytest
 ```
 
-### 1. Build Locked Zero-Leakage Benchmarks & Pack Data
-Download Stockfish 19 + DeepMind ChessBench `puzzles.csv`, `eco_openings.pgn`, and `test/action_value_data.bag`, then pack Lichess Stockfish evaluations and disjoint tactical puzzles:
+### 1. Build Locked Benchmarks & Pack Data
+`scripts/fetch_eval_sets.py` downloads DeepMind ChessBench's `puzzles.csv`, `eco_openings.pgn` and `test/action_value_data.bag`, and rebuilds the evaluation sets and exclusion list. Matches also need Stockfish 19. Then pack Lichess Stockfish evaluations and disjoint tactical puzzles:
 ```bash
+python scripts/fetch_eval_sets.py
 python scripts/pack_dataset.py \
   --shards 0 1 2 3 4 5 6 7 \
   --out-dir data/packed \

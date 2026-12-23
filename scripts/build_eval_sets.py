@@ -1,4 +1,4 @@
-"""Build locked, zero-leakage evaluation sets from DeepMind ChessBench & ECO openings."""
+"""Build locked evaluation sets and the exact-FEN training exclusion list from DeepMind ChessBench & ECO openings."""
 from __future__ import annotations
 
 import csv
@@ -179,7 +179,7 @@ def build_eval_sets() -> None:
         json.dump(match_openings, f, indent=2)
     print(f"Saved {len(match_openings)} diverse ECO match openings (from {len(openings)} unique)")
 
-    # 4. Save zero-leakage exclusion set (all ChessBench test AV FENs + all 10k puzzle FENs & intermediate FENs)
+    # 4. Save exclusion set (all ChessBench test AV FENs + all 10k puzzle FENs & intermediate FENs)
     excluded_fens: set[str] = set()
     for fen in all_fens:
         excluded_fens.add(fen4(fen))

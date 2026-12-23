@@ -143,6 +143,8 @@ class SalmonEngine:
         """
         if isinstance(board, str):
             board = chess.Board(board)
+        if not any(board.legal_moves):
+            raise ValueError(f"No legal moves in position: {board.fen()}")
 
         if search_nodes > 1:
             return self._puct_search(
@@ -175,8 +177,17 @@ class SalmonEngine:
                 b2 = board.copy(stack=True)
                 b2.push(mv)
                 tv = self._terminal_value_stm(b2)
+                if tv == 0.0:
+                    # Delivered checkmate. Return it here: in the blend below, the policy tie-breaker
+                    # could rank a merely winning move with a higher prior above it.
+                    return MovePrediction(
+                        move=mv,
+                        win_prob=1.0,
+                        wdl=(1.0, 0.0, 0.0),
+                        top_moves=[(mv.uci(), float(pol_probs[cand_indices[j]]), 1.0)],
+                        nodes=1,
+                    )
                 if tv is not None:
-                    # Immediate checkmate (tv=0 for opp -> 1.0 for us) wins immediately!
                     cand_wps[j] = 1.0 - tv
                 else:
                     child_boards.append(b2)
@@ -225,7 +236,7 @@ class SalmonEngine:
         if (
             board.is_stalemate()
             or board.is_insufficient_material()
-            or board.can_claim_fifty_moves()
+            or board.is_fifty_moves()
             or board.is_repetition(3)
         ):
             return 0.5
@@ -270,7 +281,9 @@ class SalmonEngine:
         def expand_batch(nodes_and_boards: List[Tuple[_PUCTNode, chess.Board, List[_PUCTNode]]]) -> None:
             eval_items = []
             for node, b, path in nodes_and_boards:
-                tv = self._terminal_value_stm(b)
+                # The root has legal moves, so it is always searched. The game may continue past a
+                # draw that nobody has claimed, and the caller still needs a move.
+                tv = None if node is root else self._terminal_value_stm(b)
                 if tv is not None:
                     node.terminal_value = tv
                     node.expanded = True
@@ -312,13 +325,15 @@ class SalmonEngine:
                     priors = pol_probs
 
                 is_black = b.turn == chess.BLACK
+                # Build the map even if an earlier item in this batch already expanded the node:
+                # it is what the cache serves to later transpositions.
                 priors_map: Dict[str, float] = {}
-                if not node.expanded:
-                    for mv in b.legal_moves:
-                        p_mv = float(priors[encode_move(mv, is_black)])
-                        priors_map[mv.uci()] = p_mv
+                for mv in b.legal_moves:
+                    p_mv = float(priors[encode_move(mv, is_black)])
+                    priors_map[mv.uci()] = p_mv
+                    if not node.expanded:
                         node.children[mv] = _PUCTNode(prior=p_mv)
-                    node.expanded = True
+                node.expanded = True
                 val = float(wp_b[i])
                 if len(nn_cache) < 8192:
                     nn_cache[key] = (priors_map, val)

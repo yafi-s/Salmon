@@ -22,6 +22,7 @@ import math
 import os
 import pickle
 import time
+import zlib
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Set, Tuple
@@ -243,7 +244,8 @@ def pack_lichess_parquet_shard(
     if chunks:
         all_recs = np.concatenate(chunks, axis=0)
         # Deterministic shuffle inside shard so sequential streaming sees diverse positions
-        rng = np.random.default_rng(abs(hash(Path(parquet_path).name)) % (2**32))
+        # (crc32, because str hash() is salted per process and gave a new order on every run)
+        rng = np.random.default_rng(zlib.crc32(Path(parquet_path).name.encode()))
         perm = rng.permutation(len(all_recs))
         all_recs = all_recs[perm]
         all_recs.tofile(str(out_path))

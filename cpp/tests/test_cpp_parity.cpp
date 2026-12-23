@@ -1,3 +1,6 @@
+// These tests are assert-based, and CMake's Release build defines NDEBUG, which would compile
+// every check out and still print PASSED.
+#undef NDEBUG
 #include <cassert>
 #include <cmath>
 #include <fstream>
@@ -5,18 +8,154 @@
 #include <memory>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "../src/backend.hpp"
 #include "../src/encoding.hpp"
 #include "../src/puct.hpp"
 
+namespace {
+
+// A hash of the encoded board in place of the network. Mirrors HashNetEngine in
+// scripts/make_parity_fixture.py, so both searches see identical priors and values.
+class HashBackend final : public salmon::EvalBackend {
+   public:
+    std::string name() const override { return "HashBackend"; }
+    void evaluate(int batch, const int32_t* sq, const float* meta, const float* ep, salmon::BatchEvalOutput& out)
+        override {
+        out.policy_logits.resize(static_cast<size_t>(batch) * salmon::NUM_MOVES);
+        out.win_prob.resize(batch);
+        out.wdl_probs.assign(static_cast<size_t>(batch) * 3, 0.0f);
+        for (int b = 0; b < batch; ++b) {
+            uint32_t meta_byte = 0, ep_sq = 255;
+            for (int i = 0; i < 5; ++i) meta_byte |= (meta[b * 5 + i] > 0.5f ? 1u : 0u) << i;
+            for (int i = 0; i < 64; ++i)
+                if (ep[b * 64 + i] > 0.5f) ep_sq = static_cast<uint32_t>(i);
+            uint32_t h = 2166136261u;
+            for (int i = 0; i < 64; ++i) h = (h ^ static_cast<uint32_t>(sq[b * 64 + i])) * 16777619u;
+            h = (h ^ meta_byte) * 16777619u;
+            h = (h ^ ep_sq) * 16777619u;
+            for (uint32_t i = 0; i < static_cast<uint32_t>(salmon::NUM_MOVES); ++i) {
+                uint32_t x = h ^ (i * 2654435761u);
+                x ^= x >> 15;
+                x *= 2246822519u;
+                x ^= x >> 13;
+                out.policy_logits[static_cast<size_t>(b) * salmon::NUM_MOVES + i] = (x & 0xFFFFFu) / 262144.0f;
+            }
+            out.win_prob[b] = static_cast<float>((h >> 7) & 0xFFFFu) / 65536.0f * 0.75f + 0.125f;
+        }
+    }
+};
+
+// Every position is W/D/L = 0.3/0.4/0.3.
+class DrawishBackend final : public salmon::EvalBackend {
+   public:
+    std::string name() const override { return "DrawishBackend"; }
+    void evaluate(int batch, const int32_t*, const float*, const float*, salmon::BatchEvalOutput& out) override {
+        out.policy_logits.assign(static_cast<size_t>(batch) * salmon::NUM_MOVES, 0.0f);
+        out.win_prob.assign(batch, 0.5f);
+        out.wdl_probs.clear();
+        for (int b = 0; b < batch; ++b) out.wdl_probs.insert(out.wdl_probs.end(), {0.3f, 0.4f, 0.3f});
+    }
+};
+
+chess::Board play(chess::Board board, const std::string& moves) {
+    std::istringstream iss(moves);
+    std::string uci;
+    while (iss >> uci) board.makeMove(chess::uci::uciToMove(board, uci));
+    return board;
+}
+
+bool is_legal(const chess::Board& board, chess::Move mv) {
+    chess::Movelist legal;
+    chess::movegen::legalmoves(legal, board);
+    for (const auto& m : legal)
+        if (m == mv) return true;
+    return false;
+}
+
+void test_unclaimed_draw_at_root() {
+    salmon::SearchConfig cfg;
+    cfg.nodes = 64;
+    const std::string shuffle = "g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8";
+    for (const auto& board :
+         {play(chess::Board(), shuffle),                              // third occurrence of the start position
+          chess::Board("7k/8/8/8/8/8/R7/K7 w - - 100 80"),            // fifty-move rule reached
+          chess::Board("7k/8/8/8/8/8/N7/K7 w - - 0 1")}) {            // insufficient material
+        salmon::PUCTSearcher searcher(std::make_shared<salmon::MockBackend>());
+        assert(is_legal(board, searcher.search(board, cfg).best_move));
+    }
+
+    // The same through tree reuse: search the position before the repetition, then step into the
+    // child that search scored as a draw.
+    const std::string before = shuffle.substr(0, shuffle.rfind(' '));
+    chess::Board board = play(chess::Board(), before);
+    salmon::PUCTSearcher searcher(std::make_shared<salmon::MockBackend>());
+    searcher.search(board, cfg);
+    chess::Board next = board;
+    searcher.advance_root_by_moves(next, {chess::uci::uciToMove(board, "f6g8")});
+    assert(is_legal(next, searcher.search(next, cfg).best_move));
+}
+
+void test_contempt_is_from_the_root_side() {
+    salmon::SearchConfig cfg;
+    cfg.nodes = 200;
+    cfg.batch_size = 8;
+    for (float contempt : {-0.2f, 0.0f, 0.2f}) {
+        cfg.contempt = contempt;
+        // Every leaf is worth 0.3 + 0.4 * (0.5 - contempt) to the root side, at every depth.
+        salmon::PUCTSearcher eval_draws(std::make_shared<DrawishBackend>());
+        assert(std::abs(eval_draws.search(chess::Board(), cfg).win_prob - (0.5f - 0.4f * contempt)) < 1e-4f);
+        // Every move reaches the fifty-move draw.
+        salmon::PUCTSearcher rule_draws(std::make_shared<DrawishBackend>());
+        const auto res = rule_draws.search(chess::Board("7k/8/8/8/8/8/R7/K7 w - - 99 80"), cfg);
+        assert(std::abs(res.win_prob - (0.5f - contempt)) < 1e-4f);
+    }
+}
+
+int check_search_fixture(const std::string& path) {
+    std::ifstream fin(path);
+    if (!fin) {
+        std::cerr << "Failed to open search fixture: " << path << "\n";
+        return 1;
+    }
+    std::string line;
+    int n = 0;
+    while (std::getline(fin, line)) {
+        std::vector<std::string> cols;
+        std::stringstream ss(line);
+        std::string col;
+        while (std::getline(ss, col, '\t')) cols.push_back(col);
+        assert(cols.size() == 6);
+        const chess::Board board = play(chess::Board(cols[0]), cols[1]);
+        salmon::SearchConfig cfg;
+        cfg.nodes = std::stoi(cols[2]);
+        cfg.batch_size = std::stoi(cols[3]);
+        salmon::PUCTSearcher searcher(std::make_shared<HashBackend>());
+        const auto res = searcher.search(board, cfg);
+        const std::string best = chess::uci::moveToUci(res.best_move);
+        if (best != cols[4] || std::abs(res.win_prob - std::stof(cols[5])) > 1e-4f) {
+            std::cerr << "FAIL search mismatch (" << cfg.nodes << " nodes) after '" << cols[1] << "' from " << cols[0]
+                      << ": C++ " << best << " " << res.win_prob << ", Python " << cols[4] << " " << cols[5] << "\n";
+            return 1;
+        }
+        ++n;
+    }
+    std::cout << "      Python <-> C++ PUCT parity PASSED on " << n << " positions (best move and win probability)\n";
+    return 0;
+}
+
+}  // namespace
+
 int main(int argc, char** argv) {
     std::string fixture_path;
+    std::string search_fixture_path;
     std::string onnx_path;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--fixture" && i + 1 < argc) fixture_path = argv[++i];
+        else if (a == "--search-fixture" && i + 1 < argc) search_fixture_path = argv[++i];
         else if (a == "--onnx" && i + 1 < argc) onnx_path = argv[++i];
     }
 
@@ -170,7 +309,10 @@ int main(int argc, char** argv) {
         searcher.advance_root_by_moves(next_b, {pres1.best_move});
         auto pres2 = searcher.search(next_b, pcfg);
         assert(pres2.best_move != chess::Move::NO_MOVE);
-        std::cout << "[3/4] Mate-in-1, 1-ply rerank, PUCT-64, and subtree reuse PASSED!\n";
+        test_unclaimed_draw_at_root();
+        test_contempt_is_from_the_root_side();
+        if (!search_fixture_path.empty() && check_search_fixture(search_fixture_path) != 0) return 1;
+        std::cout << "[3/4] Unclaimed draws, contempt, mate-in-1, 1-ply rerank, PUCT-64, and subtree reuse PASSED!\n";
     }
 
     // 4. Optional live ONNX Runtime C++ inference test against real 67.5M Salmon weights

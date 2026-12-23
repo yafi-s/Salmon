@@ -50,9 +50,9 @@ def render_ladder() -> None:
     figure, (elo_ax, acpl_ax) = panels(
         "Salmon v1.0 inference benchmarks",
         "67.5M parameters  •  40 games per mode across two Stockfish 19 opponent settings",
-        "Elo whiskers show 95% intervals. ACPL labels include the opponent's nominal Elo.",
+        "Whiskers show 95% sampling intervals. Stockfish ran at 50 ms per move; its UCI_Elo scale is calibrated at 120 s + 1 s.",
     )
-    elo_ax.set_title("Calibrated Stockfish 19 Elo", loc="left", color=INK, fontsize=14, pad=12)
+    elo_ax.set_title("Elo on Stockfish 19's nominal scale", loc="left", color=INK, fontsize=14, pad=12)
     elo_ax.set_xlim(2325, 3050)
     elo_ax.set_xlabel("Estimated Elo", color=MUTED)
     elo_ax.set_yticks(range(3), MODES)
@@ -133,8 +133,7 @@ def render_cloud_match() -> None:
     for endpoint in (low, high):
         score_ax.text(endpoint, 0.015, f"{endpoint:.1%}", ha="center", color=MUTED, fontsize=10)
     elo_gap = summary["match_relative_elo"]
-    projected_elo = config["reference_elo"] + elo_gap
-    score_ax.text(score, -0.27, f"{projected_elo:,.0f} projected Elo  •  {elo_gap:+.0f} relative",
+    score_ax.text(score, -0.27, f"{elo_gap:+.0f} Elo against this opponent setting",
                   ha="center", color=INK, fontsize=10)
     figure.savefig(ROOT / "assets" / "salmon_puct_12800_match.png", facecolor="white")
     plt.close(figure)

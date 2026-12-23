@@ -1,9 +1,9 @@
 # Salmon Benchmark Progression
 
-All checkpoints are evaluated on locked, zero-leakage external benchmarks:
+All checkpoints are evaluated on locked external benchmarks. Training dropped every position whose four-field FEN appears in them:
 - **ChessBench AV**: Unseen Stockfish-16 action-value positions from DeepMind's ChessBench (`searchless_chess`).
 - **Lichess Puzzles**: DeepMind's 10,000-puzzle suite (Elo 399–2867); full-sequence exact solve rate & MLE Elo.
-- **Stockfish 19 Matches**: Alternating-color games across balanced ECO openings against calibrated `UCI_Elo` Stockfish 19.
+- **Stockfish 19 Matches**: Alternating-color games across balanced ECO openings against Stockfish 19 with `UCI_LimitStrength` at 50 ms per move. Elo columns use its nominal `UCI_Elo` numbers, which Stockfish calibrates at 120 s + 1 s, so they rank Salmon versions and are not ratings.
 
 ## Checkpoint Scaling Table
 
@@ -19,7 +19,7 @@ All checkpoints are evaluated on locked, zero-leakage external benchmarks:
 
 ## Salmon v1.0 (67.5M) Inference-Time Compute Scaling
 
-| Inference Mode | GPU Forward Passes | Puzzle Solve Rate | Puzzle Elo | Stockfish 19 Match Record | Joint MLE SF19 Elo (95% CI) | ACPL (SF19 d14) |
+| Inference Mode | GPU Forward Passes | Puzzle Solve Rate | Puzzle Elo | Stockfish 19 Match Record | Elo on SF19 nominal scale (95% CI) | ACPL (SF19 d14) |
 | --- | ---: | ---: | ---: | --- | ---: | ---: |
 | **Pure 1-Pass (`search_nodes=1`)** | 1 | 90.03% (10k) | **2300** | 7W-11D-2L vs 2400; 2W-8D-10L vs 2700 | **2519** (2401–2637) | 53.2 (vs 2700) |
 | **1-Ply Top-6 Rerank (`rerank_top_k=6`)** | 2 (1 batched) | 90.95% (2k) | **2401** | 6W-11D-3L vs 2600; 0W-17D-3L vs 2900 | **2750** (2632–2868) | **24.9** (vs 2900) |
@@ -38,15 +38,15 @@ All checkpoints are evaluated on locked, zero-leakage external benchmarks:
 
 ## PUCT-12,800 cloud match
 
-| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | Match-relative Elo (95% paired interval) | Projected Elo (95% paired interval) |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 12,800 | 20 | 13–7–0 | 16.5/20 (82.5%, 72.5%–92.5%) | +269 (+168 to +436) | **3,459** (3,358–3,626) |
+| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | Elo gap to this opponent (95% paired interval) |
+| ---: | ---: | ---: | ---: | ---: |
+| 12,800 | 20 | 13–7–0 | 16.5/20 (82.5%, 72.5%–92.5%) | +269 (+168 to +436) |
 
 | Salmon side | Wins | Draws | Losses | Score |
 | --- | ---: | ---: | ---: | ---: |
 | White | 8 | 2 | 0 | 9/10 |
 | Black | 5 | 5 | 0 | 7.5/10 |
 
-Salmon played 10 openings with both colors against strength-limited Stockfish 19 at a nominal UCI Elo of 3,190 and 50 ms per move. The projection adds the measured Elo gap to the opponent's nominal setting. The intervals resample opening pairs and apply to this match's scale.
+Salmon played 10 openings with both colors against strength-limited Stockfish 19 at a nominal UCI Elo of 3,190 and 50 ms per move. Stockfish calibrates that setting at 120 s + 1 s, so the gap is relative to this opponent and is not a rating. The intervals resample opening pairs.
 
 [Protocol and uncertainty](docs/benchmarks/puct-12800/README.md) · [Game scores](docs/benchmarks/puct-12800/results.json) · [PGNs](docs/benchmarks/puct-12800/games.pgn)

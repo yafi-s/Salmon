@@ -2,35 +2,69 @@
 
 **Salmon** is a 67.5M-parameter neural chess next-move prediction model built on a 64-square Chessformer architecture with **Smolgen** dynamic position-dependent attention biases, **MA-gating**, fused SDPA attention, **Muon + AdamW** optimization, a **1,880-move bilinear policy & action-value Q-head**, an **HL-Gauss 128-bin + WDL state-value head**, and **training-only 2-ply / 3-ply Stockfish PV lookahead heads**.
 
-Trained across **117.1M position-steps** drawn from **134.4M unique deep Stockfish MultiPV evaluations** (depth >= 18, median depth 26, p90 depth 57) and **4.0M disjoint 40-meganode Lichess tactical puzzles**, **Salmon v1.0** reaches **2519 calibrated Stockfish 19 Elo with a single forward pass (zero search)**, **2750 Stockfish 19 Elo with a single batched 1-ply top-6 value rerank (~1.5 ms on GPU, 24.9 ACPL vs SF19 2900)**, and **2819 Stockfish 19 Elo with 64-node batched PUCT search**.
+Trained for **117.1M position-steps** on **134.4M deep Stockfish MultiPV evaluations** (depth >= 18, median depth 26, p90 depth 57) and **4.0M Lichess puzzle positions**, on one H100. On held-out data, a **single forward pass with no search** picks Stockfish's best move in **59.86%** of 10,000 ChessBench positions and solves **90.03%** of 10,000 Lichess puzzles move for move. With 12,800 search nodes per move it went **13-7-0** against Stockfish 19 limited to `UCI_Elo=3190` at 50 ms per move.
 
-At 12,800 PUCT nodes, Salmon reaches **3,459 projected Elo (about 3,500)** on the [cloud match's scale](#puct-12800-cloud-match).
+## Check it yourself on a CPU
+
+```bash
+pip install -e ".[eval]"
+python scripts/verify_claims.py
+```
+
+This loads the checked-in weights and takes about 1 to 2.5 minutes on 4 CPU cores (no GPU, no download). It fails if a result drifts.
+
+| Check | Reproduced on CPU | Published (GPU) |
+| --- | ---: | ---: |
+| Best-move top-1, first 1,000 ChessBench positions | 61.6% | 61.6% |
+| Best-move top-3, same positions | 85.7% | 85.7% |
+| Puzzles solved, first 400 | 92.5% | not published for this subset |
+| C++ and Python encodings, move indices and search results | identical on 3,535 positions, 60 searches | |
+
+With `--full`, after `python scripts/fetch_eval_sets.py` (153 MB), it runs all 10,000 of each: **59.74%** top-1, **85.01%** top-3 and **90.08%** of puzzles on a CPU. [Raw results and data licenses](docs/benchmarks/cpu-verification/README.md).
 
 ![Salmon Progression](assets/salmon_scaling_progression.png)
 
-## Headline Results (`v1.0-salmon`, 67.5M params)
+## Headline results (`v1.0-salmon`, 67.5M params)
 
-The held-out evaluations excluded 118,663 evaluation FENs and all 10,000 DeepMind ChessBench puzzle IDs from training.
+| Mode | Positions evaluated per move | ChessBench Top-1 / Top-3 (10k) | Mean win-prob. regret / Value MAE (10k) | Puzzles solved (95% CI) |
+| --- | ---: | ---: | ---: | ---: |
+| **Single pass (`search_nodes=1`)** | 1 | **59.86% / 85.08%** | **0.01147 / 0.0365** | **90.03%** (89.4–90.6%, n=10,000) |
+| **Top-6 rerank (`rerank_top_k=6`)** | up to 7 | — | — | **90.95%** (89.6–92.1%, n=2,000) |
+| **PUCT-64 (`search_nodes=64`)** | up to 64 | — | — | **96.50%** (94.2–97.9%, n=400) |
 
-| Mode | Forward Passes | ChessBench AV Top-1 / Top-3 (10k) | Mean WP Regret / Value MAE (10k) | Lichess Puzzles Solve / Elo | Stockfish 19 Match Record | Calibrated SF19 Elo (95% CI) |
-| --- | ---: | ---: | ---: | ---: | --- | ---: |
-| **Pure 1-Pass (`search_nodes=1`)** | 1 | **59.86% / 85.08%** | **0.01147 / 0.0365** | **90.03% / 2300** (10k) | 7W-11D-2L vs 2400; 2W-8D-10L vs 2700 | **2519** (2401–2637) |
-| **1-Ply Top-6 Rerank (`rerank_top_k=6`)** | 2 (batched) | — | — | **90.95% / 2401** (2k) | 6W-11D-3L vs 2600; 0W-17D-3L vs 2900 | **2750** (2632–2868) |
-| **Batched PUCT-64 (`search_nodes=64`)** | 16 (batched) | — | — | **96.50% / 2596** (400) | 8W-8D-4L vs 2700; 1W-11D-8L vs 3000 | **2819** (2701–2937) |
+Puzzle rows use different subsets, so compare modes within a rating band (chart below), not across rows.
 
-![Calibrated Stockfish 19 Elo with 95% intervals, alongside average centipawn loss for single pass, top-6 rerank, and PUCT-64](assets/salmon_inference_compute_scaling.png)
+**How held out is it?** Training dropped all 118,663 evaluation FENs by exact four-field match, and all 10,000 puzzle IDs. That leaves near-duplicates, which an audit counted in the eight training shards: 14.9% of the ChessBench positions have one (colors swapped, different castling or en-passant rights, or a position one move later). Top-1 on the other 8,511 is 59.70%, against 59.74% overall, so they do not explain the result. For the puzzles it is 2.2%. The final checkpoint was also chosen among three candidates using 2,000 of these positions and 2,000 of these puzzles; the candidates were within 0.2 and 1.2 points of each other. [Audit](docs/benchmarks/cpu-verification/README.md#near-duplicate-audit).
 
-### PUCT-12,800 cloud match
+### Games against strength-limited Stockfish 19
 
-| PUCT nodes per move | Games | W–D–L | Score (95% paired interval) | Match-relative Elo (95% paired interval) | Projected Elo (95% paired interval) |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 12,800 | 20 | 13–7–0 | 16.5/20 (82.5%, 72.5%–92.5%) | +269 (+168 to +436) | **3,459** (3,358–3,626) |
+Stockfish played at 50 ms per move on one CPU thread, and Salmon used a GPU. Each row is 20 games (10 openings, both colors).
 
-Salmon played 10 openings with both colors against strength-limited Stockfish 19 at a nominal UCI Elo of 3,190 and 50 ms per move. The projection adds the measured Elo gap to the opponent's nominal setting. The intervals resample opening pairs and apply to this match's scale.
+| Mode | Opponent `UCI_Elo` | W-D-L | Score |
+| --- | ---: | ---: | ---: |
+| Single pass | 2400 | 7-11-2 | 62.5% |
+| Single pass | 2700 | 2-8-10 | 30.0% |
+| Top-6 rerank | 2600 | 6-11-3 | 57.5% |
+| Top-6 rerank | 2900 | 0-17-3 | 42.5% |
+| PUCT-64 | 2700 | 8-8-4 | 60.0% |
+| PUCT-64 | 3000 | 1-11-8 | 32.5% |
+| **PUCT-12,800** | **3190** | **13-7-0** | **82.5%** |
 
-![PUCT-12,800 scored 82.5% and reached 3,459 projected Elo on the scale of the cloud match](assets/salmon_puct_12800_match.png)
+- **Search helps against the same opponent.** At the 2700 setting, 64 nodes raise the score from 30% to 60% (+30 points, 95% CI +8 to +53).
+- **PUCT-12,800 beat the 3190 setting.** It won 9 of 10 opening pairs and tied the other (two-sided sign test p = 0.004). The score interval is 72.5–92.5% when resampling opening pairs, or a gap of +269 Elo (+168 to +436) to this opponent.
+- **That match was not at equal time.** Salmon's median move took 20.8 s on a T4, about 416 times Stockfish's 50 ms.
+
+**These are not ratings.** On Stockfish's nominal scale the three smaller modes fit 2519, 2750 and 2819 (each ±118). Stockfish [calibrates `UCI_Elo`](https://github.com/official-stockfish/Stockfish/wiki/UCI-Protocol-and-Stockfish-Commands#uci_elo) at 120 s + 1 s, not 50 ms, and one rating per mode does not fit these games. Each mode looks stronger against its harder opponent, by 64, 195 and 103 points (pooled z = 3.3, mostly from rerank), where a sound scale gives about zero. Read the fitted numbers as an ordering of Salmon modes. The ± covers sampling error only, and ladder games still running after 200 plies counted as draws. An earlier README added the +269 gap to 3190 and called the sum a "projected Elo" of 3,459; the data does not support that number.
+
+`python scripts/recompute_match_stats.py` replays the match PGN and recomputes every figure in this section.
+
+![Elo on Stockfish 19's nominal scale with 95% sampling intervals, alongside average centipawn loss for single pass, top-6 rerank, and PUCT-64](assets/salmon_inference_compute_scaling.png)
+
+![PUCT-12,800 scored 82.5% against Stockfish 19 at UCI_Elo 3190 and 50 ms per move](assets/salmon_puct_12800_match.png)
 
 [Protocol and uncertainty](docs/benchmarks/puct-12800/README.md) · [Game scores](docs/benchmarks/puct-12800/results.json) · [PGNs](docs/benchmarks/puct-12800/games.pgn)
+
+**Three Python-engine bugs were fixed after these runs** (en-passant input, cached priors in PUCT, mate handling in reranking). On the same puzzles, rerun on a CPU, the fixes change 9,005 to 9,008 of 10,000 for a single pass, 1,816 to 1,815 of 2,000 for rerank, and nothing for PUCT-64 (387 of 400). The three smaller ladders have not been replayed. The PUCT-12,800 match used the C++ engine, which did not have these bugs. [Details](docs/benchmarks/cpu-verification/README.md#effect-of-the-search-and-encoding-fixes).
 
 ### Held-out puzzle results
 
@@ -45,15 +79,15 @@ from salmon import SalmonEngine
 engine = SalmonEngine.from_pretrained("checkpoints/v1.0-salmon")
 board = chess.Board()
 
-# 1. Pure single-forward-pass next-move prediction (~1 ms on GPU, 2519 SF19 Elo)
+# 1. Pure single-forward-pass next-move prediction (~1 ms on GPU)
 pred_1pass = engine.predict_move(board, search_nodes=1)
 print("1-pass:", pred_1pass.move.uci(), f"wp={pred_1pass.win_prob:.3f}", pred_1pass.top_moves[:3])
 
-# 2. Single-batch 1-ply top-6 value rerank (~1.5 ms on GPU, 2750 SF19 Elo)
+# 2. Single-batch 1-ply top-6 value rerank (~1.5 ms on GPU)
 pred_rerank = engine.predict_move(board, search_nodes=1, rerank_top_k=6)
 print("1-ply rerank:", pred_rerank.move.uci(), f"wp={pred_rerank.win_prob:.3f}")
 
-# 3. GPU-batched PUCT-64 search (2819 SF19 Elo, 96.5% puzzle solve rate)
+# 3. GPU-batched PUCT-64 search (96.5% of 400 puzzles)
 pred_puct = engine.predict_move(board, search_nodes=64)
 print("PUCT-64:", pred_puct.move.uci(), f"wp={pred_puct.win_prob:.3f}")
 ```
@@ -65,14 +99,14 @@ print("PUCT-64:", pred_puct.move.uci(), f"wp={pred_puct.win_prob:.3f}")
 - **Multi-Task Stockfish MultiPV Distillation**:
   - **1,880-Move Bilinear Policy Head**: Exact legal move vocabulary (1,792 queen-ray & knight moves + 88 explicit promotions), supervised by Stockfish best-move cross-entropy + MultiPV Boltzmann soft-policy KL divergence.
   - **MultiPV Action-Value Q-Head**: Bilinear head supervised across all available Stockfish MultiPV `(move, win_prob)` pairs.
-  - **HL-Gauss 128-Bin + WDL Value Head**: Multi-query attention pooling predicting calibrated Stockfish win probability (0.0365 MAE on 10k unseen positions) and WDL probabilities.
+  - **HL-Gauss 128-Bin + WDL Value Head**: Multi-query attention pooling predicting Stockfish win probability (0.0365 MAE on 10k unseen positions) and WDL probabilities.
   - **Training-Only 2-Ply & 3-Ply PV Lookahead Heads**: Supervise opponent Stockfish reply (`m1`) and 3rd-ply follow-up (`m2`) during training with zero inference cost.
 - **Optimization**: `MuonAdamW` (5-step bfloat16 Newton-Schulz orthogonalized momentum on 91.6% of weights + decoupled AdamW on embeddings/norms/heads), depth + tactical-criticality sample weighting, value-masked tactical puzzle mixing (8% main + 16% cooldown), and EMA.
 
 ## Documentation
 
 - [**Architecture Specification (`docs/ARCHITECTURE.md`)**](docs/ARCHITECTURE.md): Complete tensor flow, canonical 64-square representation, 1,880-move vocabulary, Smolgen dynamic attention bias, multi-task heads, and parameter presets.
-- [**Data Pipeline, Losses & Training (`docs/DATA_AND_TRAINING.md`)**](docs/DATA_AND_TRAINING.md): 138.4M-position dataset construction, zero-leakage filtering, 64-byte binary format, multi-task Stockfish MultiPV loss equations, `MuonAdamW` optimizer, and H100 run logs.
+- [**Data Pipeline, Losses & Training (`docs/DATA_AND_TRAINING.md`)**](docs/DATA_AND_TRAINING.md): 138.4M-position dataset construction, evaluation-set filtering, 64-byte binary format, multi-task Stockfish MultiPV loss equations, `MuonAdamW` optimizer, and H100 run logs.
 - [**Inference Modes & PUCT Search (`docs/INFERENCE_AND_SEARCH.md`)**](docs/INFERENCE_AND_SEARCH.md): Pure 1-pass vs. single-batch 1-ply top-6 reranking vs. GPU-batched PUCT-64 search, Q-fusion analysis, and Stockfish 19 match breakdowns.
 - [**Build Log, Ablations & Reproduction (`docs/BUILD_LOG.md`)**](docs/BUILD_LOG.md): Commit-by-commit development history, controlled ablation tables, bug post-mortems, end-to-end reproduction commands, and roadmap.
 - [**C++17 UCI Migration & Improvements (`docs/CPP_MIGRATION.md`)**](docs/CPP_MIGRATION.md): Zero-retraining TensorRT-safe ONNX export, Python→C++ architectural and search improvements (bitboards, Zobrist cache, subtree reuse, WDL contempt, async UCI), bug catches, bit-exact verification results, and RTX 3070 scaling profile.

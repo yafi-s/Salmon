@@ -1,6 +1,6 @@
 # Data Pipeline, Losses, and Training Optimization
 
-This document details how Salmon's **138.4M-position training dataset** was constructed with zero benchmark leakage, packed into a 64-byte binary format for RAM-speed streaming, and trained with **MuonAdamW**, multi-task Stockfish MultiPV distillation, and a tactical cooldown phase.
+This document details how Salmon's **138.4M-position training dataset** was constructed with evaluation positions filtered out, packed into a 64-byte binary format for RAM-speed streaming, and trained with **MuonAdamW**, multi-task Stockfish MultiPV distillation, and a tactical cooldown phase.
 
 ---
 
@@ -32,12 +32,14 @@ This document details how Salmon's **138.4M-position training dataset** was cons
 | `lichess_puzzles.bin` (disjoint) | 4,000,000 | — | — | 256.0 MB |
 | **Grand Total Packed** | **138,403,327** | **62,353,340** | — | **8,857.8 MB (~8.3 GiB)** |
 
-### Zero-Leakage Benchmark Filtering
+### Benchmark Filtering
 Before any training shard is packed, we construct an immutable exclusion filter (`excluded_eval.pkl`) containing:
 - All **62,561** unique 4-field FENs from DeepMind ChessBench's `test/action_value_data.bag` (1,838,218 action-value records),
 - All **10,000** `PuzzleId`s AND every initial and intermediate 4-field FEN from DeepMind's `puzzles.csv` (**118,663 total excluded FENs**).
 
 During packing, **9,671** evaluation FEN collisions across shards `0–7` and **8,284** puzzle collisions were detected and stripped out before writing to disk.
+
+The filter is exact-match only. Near-duplicates (colors swapped, different castling or en-passant rights, one ply later) stayed in training. The [audit](benchmarks/cpu-verification/README.md#near-duplicate-audit) counts them for 14.9% of the ChessBench positions and 2.2% of the puzzles, and finds the same top-1 accuracy without them.
 
 ---
 

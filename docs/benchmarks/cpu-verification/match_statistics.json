@@ -7,6 +7,11 @@
     ],
     "score": 0.825,
     "elo_gap": 269.4,
+    "projected_elo": 3459,
+    "projected_elo_95": [
+      3358,
+      3626
+    ],
     "pair_bootstrap_95": {
       "score": [
         0.725,

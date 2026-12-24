@@ -1,6 +1,6 @@
 # Salmon v1.0: 12,800-node cloud benchmark
 
-**December 6, 2026 · 13 wins, 7 draws, 0 losses (16.5/20, 82.5%).** Salmon scored **+269 match-relative Elo** against the configured Stockfish 19 opponent. This is a gap to one opponent setting, not a rating: adding it to the nominal 3,190 would assume a scale that [the smaller ladders contradict](../../../README.md#games-against-strength-limited-stockfish-19).
+**December 6, 2026 · 13 wins, 7 draws, 0 losses (16.5/20, 82.5%).** Salmon scored **+269 match-relative Elo** against the configured Stockfish 19 opponent. Adding this gap to Stockfish's **nominal** 3,190 setting gives **3,459 projected Elo** on this benchmark's scale, not a calibrated engine, human, or Chess.com rating.
 
 | Salmon side | Wins | Draws | Losses | Score |
 | --- | ---: | ---: | ---: | ---: |

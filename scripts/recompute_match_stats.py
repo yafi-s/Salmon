@@ -68,10 +68,13 @@ def match_stats() -> dict:
     sign_p = min(1.0, 2.0 * sum(math.comb(n, k) for k in range(min(better, worse) + 1)) / 2.0**n)
     seconds = [r["median_move_seconds"] for r in results["game_records"]]
     salmon_s, sf_s = statistics.median(seconds), results["config"]["sf_movetime_seconds"]
+    nominal = results["config"]["reference_elo"]
     return {
         "wdl": [scores.count(1.0), scores.count(0.5), scores.count(0.0)],
         "score": mean,
         "elo_gap": round(elo(mean), 1),
+        "projected_elo": round(nominal + elo(mean)),  # the gap on top of the opponent's nominal setting
+        "projected_elo_95": [round(nominal + elo(s)) for s in boot],
         "pair_bootstrap_95": {"score": boot.round(4).tolist(), "elo_gap": [round(elo(s), 1) for s in boot]},
         "pair_t_95": {
             "score": [round(mean - half, 4), round(mean + half, 4)],

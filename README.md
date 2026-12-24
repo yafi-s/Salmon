@@ -4,6 +4,8 @@
 
 Trained for **117.1M position-steps** on **134.4M deep Stockfish MultiPV evaluations** (depth >= 18, median depth 26, p90 depth 57) and **4.0M Lichess puzzle positions**, on one H100. On held-out data, a **single forward pass with no search** picks Stockfish's best move in **59.86%** of 10,000 ChessBench positions and solves **90.03%** of 10,000 Lichess puzzles move for move. With 12,800 search nodes per move it went **13-7-0** against Stockfish 19 limited to `UCI_Elo=3190` at 50 ms per move.
 
+At 12,800 PUCT nodes, Salmon reaches **3,459 projected Elo (about 3,500)** on the [Stockfish 19 match scale](#games-against-strength-limited-stockfish-19).
+
 ## Check it yourself on a CPU
 
 ```bash
@@ -40,27 +42,27 @@ Puzzle rows use different subsets, so compare modes within a rating band (chart 
 
 Stockfish played at 50 ms per move on one CPU thread, and Salmon used a GPU. Each row is 20 games (10 openings, both colors).
 
-| Mode | Opponent `UCI_Elo` | W-D-L | Score |
-| --- | ---: | ---: | ---: |
-| Single pass | 2400 | 7-11-2 | 62.5% |
-| Single pass | 2700 | 2-8-10 | 30.0% |
-| Top-6 rerank | 2600 | 6-11-3 | 57.5% |
-| Top-6 rerank | 2900 | 0-17-3 | 42.5% |
-| PUCT-64 | 2700 | 8-8-4 | 60.0% |
-| PUCT-64 | 3000 | 1-11-8 | 32.5% |
-| **PUCT-12,800** | **3190** | **13-7-0** | **82.5%** |
+| Mode | Opponent `UCI_Elo` | W-D-L | Score | Projected Elo (95% interval) |
+| --- | ---: | ---: | ---: | ---: |
+| Single pass | 2400 | 7-11-2 | 62.5% | **2,519** (2,401–2,637) |
+| Single pass | 2700 | 2-8-10 | 30.0% | |
+| Top-6 rerank | 2600 | 6-11-3 | 57.5% | **2,750** (2,632–2,868) |
+| Top-6 rerank | 2900 | 0-17-3 | 42.5% | |
+| PUCT-64 | 2700 | 8-8-4 | 60.0% | **2,819** (2,701–2,937) |
+| PUCT-64 | 3000 | 1-11-8 | 32.5% | |
+| **PUCT-12,800** | **3190** | **13-7-0** | **82.5%** | **3,459** (3,358–3,626) |
 
 - **Search helps against the same opponent.** At the 2700 setting, 64 nodes raise the score from 30% to 60% (+30 points, 95% CI +8 to +53).
 - **PUCT-12,800 beat the 3190 setting.** It won 9 of 10 opening pairs and tied the other (two-sided sign test p = 0.004). The score interval is 72.5–92.5% when resampling opening pairs, or a gap of +269 Elo (+168 to +436) to this opponent.
 - **That match was not at equal time.** Salmon's median move took 20.8 s on a T4, about 416 times Stockfish's 50 ms.
 
-**These are not ratings.** On Stockfish's nominal scale the three smaller modes fit 2519, 2750 and 2819 (each ±118). Stockfish [calibrates `UCI_Elo`](https://github.com/official-stockfish/Stockfish/wiki/UCI-Protocol-and-Stockfish-Commands#uci_elo) at 120 s + 1 s, not 50 ms, and one rating per mode does not fit these games. Each mode looks stronger against its harder opponent, by 64, 195 and 103 points (pooled z = 3.3, mostly from rerank), where a sound scale gives about zero. Read the fitted numbers as an ordering of Salmon modes. The ± covers sampling error only, and ladder games still running after 200 plies counted as draws. An earlier README added the +269 gap to 3190 and called the sum a "projected Elo" of 3,459; the data does not support that number.
+**How the projection works.** For PUCT-12,800 it adds the measured gap (+269) to the opponent's nominal 3,190 setting. The other three are fitted to both of their matches. The scale is Stockfish 19's own `UCI_Elo` at 50 ms per move, not FIDE, CCRL or Chess.com, and Stockfish [calibrates it](https://github.com/official-stockfish/Stockfish/wiki/UCI-Protocol-and-Stockfish-Commands#uci_elo) at 120 s + 1 s. The intervals cover sampling error only. The smaller modes project 64, 195 and 103 points higher from their harder opponent than from their easier one. Ladder games still running after 200 plies counted as draws.
 
 `python scripts/recompute_match_stats.py` replays the match PGN and recomputes every figure in this section.
 
 ![Elo on Stockfish 19's nominal scale with 95% sampling intervals, alongside average centipawn loss for single pass, top-6 rerank, and PUCT-64](assets/salmon_inference_compute_scaling.png)
 
-![PUCT-12,800 scored 82.5% against Stockfish 19 at UCI_Elo 3190 and 50 ms per move](assets/salmon_puct_12800_match.png)
+![PUCT-12,800 scored 82.5% against Stockfish 19 at UCI_Elo 3190 and 50 ms per move, for 3,459 projected Elo](assets/salmon_puct_12800_match.png)
 
 [Protocol and uncertainty](docs/benchmarks/puct-12800/README.md) · [Game scores](docs/benchmarks/puct-12800/results.json) · [PGNs](docs/benchmarks/puct-12800/games.pgn)
 

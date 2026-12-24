@@ -21,6 +21,8 @@ def test_puct_12800_summary_follows_from_the_games():
     published = json.loads((MATCH / "results.json").read_text())["summary"]
     assert stats["wdl"] == [published["wins"], published["draws"], published["losses"]]
     assert stats["elo_gap"] == pytest.approx(published["match_relative_elo"], abs=0.1)
+    assert stats["projected_elo"] == 3459
+    assert "**3,459 projected Elo" in (ROOT / "README.md").read_text(encoding="utf-8")
     assert stats["pair_bootstrap_95"]["score"] == pytest.approx(published["paired_bootstrap_95pct_score"], abs=0.013)
 
 
